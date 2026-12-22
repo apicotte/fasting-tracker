@@ -1,4 +1,8 @@
 {
+  "1.1.1": {
+    "en": "Clearer steps for your first update, and a tidier update bar.",
+    "fr": "Des étapes plus claires pour ta première mise à jour, et une barre de mise à jour plus soignée."
+  },
   "1.1.0": {
     "en": "The app can now update itself. When a new version is ready, tap Update.",
     "fr": "L’app peut maintenant se mettre à jour elle-même. Quand une nouvelle version est prête, touche Mettre à jour."

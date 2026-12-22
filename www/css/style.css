@@ -226,7 +226,7 @@ dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-
 #toast.show{opacity:1}
 
 /* updates */
-#upd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 14px;border:1px solid var(--g2);border-radius:4px;background:rgba(224,168,69,.1);color:inherit;font-size:15px;text-align:left}
+#upd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 14px;border:1px solid var(--g2);border-radius:4px;background:rgba(224,168,69,.1);color:inherit;font:15px var(--bd);text-align:left}
 #upd b{font-family:var(--hd);color:var(--g2)}
 #upd[hidden],#v-battle:has(#checkin:not([hidden])) #upd{display:none}
 .upbox{border:1px solid var(--g2);border-radius:4px;background:rgba(224,168,69,.08);padding:14px;margin-bottom:10px}
