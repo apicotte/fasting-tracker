@@ -5,3 +5,4 @@ keystore.properties
 *.apk
 *.aab
 www/vendor/
+signing.path

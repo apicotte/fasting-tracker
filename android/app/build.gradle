@@ -8,7 +8,8 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 // The signing key lives outside this repository (see README). Without it, builds use Android's debug key.
-def keyFile = rootProject.file('../../fasting-signing/key.properties')
+def keyPlace = rootProject.file('../signing.path')
+def keyFile = keyPlace.exists() ? new File(keyPlace.text.trim(), 'key.properties') : rootProject.file('../../fasting-signing/key.properties')
 def key = new Properties()
 if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
 // The version comes from package.json: 1.2.3 -> code 10203

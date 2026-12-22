@@ -10,7 +10,12 @@ env.ANDROID_HOME ||= process.env.LOCALAPPDATA + '/Android/Sdk';
 const tmp = homedir().replaceAll('\\', '/') + '/.gradle/tmp';
 mkdirSync(tmp, { recursive: true });
 env.JAVA_TOOL_OPTIONS ||= '-Djdk.net.unixdomain.tmpdir=' + tmp;
-if (!existsSync('../fasting-signing/key.properties')) console.warn('No signing key found: this APK will not install over your current app.');
+// signing.path (never committed) says where the key folder is on this computer.
+const keys = existsSync('signing.path') ? readFileSync('signing.path', 'utf8').trim() : '../fasting-signing';
+if (!existsSync(keys + '/key.properties')) {
+  console.error(`Not built: no signing key in ${keys}. If the folder moved, write its new place in signing.path. An APK signed with another key cannot update the app.`);
+  process.exit(1);
+}
 execFileSync(process.platform === 'win32' ? '.\\gradlew.bat' : './gradlew', ['assembleRelease', '--console=plain', '-q'], { cwd: 'android', env, stdio: 'inherit', shell: process.platform === 'win32' });
 mkdirSync('release', { recursive: true });
 const out = `release/Fasting-${version}.apk`;

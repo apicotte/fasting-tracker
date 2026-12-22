@@ -61,7 +61,8 @@ the phone would lose sight of its saved data.
 
 ## Signing key
 
-Android only updates an app when the new APK is signed with the same key. The key is **not** in this repository. It lives next to it:
+Android only updates an app when the new APK is signed with the same key. The key is **not** in this repository. By default it lives next to it.
+If it is anywhere else, write the folder's full path in a file named `signing.path` (ignored by git):
 
 ```
 fasting-signing/
@@ -70,7 +71,7 @@ fasting-signing/
 ```
 
 Keep a copy somewhere safe and never commit it. Without it, the only way forward is: export a backup, uninstall, install, import.
-If the folder is missing, the build uses Android's debug key.
+`npm run apk` stops when it cannot find the key.
 
 ## Updates
 
