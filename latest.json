@@ -1,10 +1,10 @@
 {
-  "version": "1.1.0",
-  "file": "Fasting-1.1.0.apk",
-  "sha256": "255c0aa3d2d7c1afbdd04bedba4719964baae5e5e33fb16b46d85e75732f7fa6",
-  "size": 1129790,
+  "version": "1.1.1",
+  "file": "Fasting-1.1.1.apk",
+  "sha256": "717af61037619e06dc4e8aaf49d2b3ac81f10d9a5f4b5d109649de04f4534209",
+  "size": 1129854,
   "notes": {
-    "en": "The app can now update itself. When a new version is ready, tap Update.",
-    "fr": "L’app peut maintenant se mettre à jour elle-même. Quand une nouvelle version est prête, touche Mettre à jour."
+    "en": "Clearer steps for your first update, and a tidier update bar.",
+    "fr": "Des étapes plus claires pour ta première mise à jour, et une barre de mise à jour plus soignée."
   }
 }
