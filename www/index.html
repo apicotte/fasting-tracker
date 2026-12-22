@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Blocks every web request from the screens. Only android/.../UpdaterPlugin.java goes online. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0f0c0a">
 <title>Fasting</title>
 <link rel="stylesheet" href="css/style.css">
@@ -18,6 +20,7 @@
  <main id="views">
   <section class="view" id="v-battle">
    <div id="checkin" hidden></div>
+   <button id="upd" type="button" hidden></button>
    <div id="quizCard" hidden></div>
    <div class="ringBox">
     <svg viewBox="-14 -14 228 228" aria-hidden="true">

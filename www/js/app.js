@@ -1,7 +1,7 @@
 // The app: storage, screens and buttons. Rules live in core.js, words in i18n.js, Android in native.js.
-import { H, DAY, KG, PLANS, planName, pad, dayKey, keyToTime, met, body, windowFor, recommend, makePlanner, sched, streak, rankOf, RANKS, RANK_NAMES, TROPHIES, trophies, movingAvg, alertPlan, alertId } from './core.js';
+import { H, DAY, KG, PLANS, planName, pad, dayKey, keyToTime, met, body, windowFor, recommend, makePlanner, sched, streak, rankOf, RANKS, RANK_NAMES, TROPHIES, trophies, movingAvg, alertPlan, alertId, newer } from './core.js';
 import { t, setLang, getLang, defaultLang, loc } from './i18n.js';
-import { native, notifStatus, askNotif, setAlerts, testAlert, clearAlerts, onAlert, onBack, leave, version, shareFile } from './native.js';
+import { native, notifStatus, askNotif, setAlerts, testAlert, clearAlerts, onAlert, onBack, leave, version, shareFile, latestVersion, canInstall, installUpdate, onProgress } from './native.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -45,7 +45,7 @@ function applyStatic() {
   $('quiz').setAttribute('aria-label', t('q.aria')); $('wchart').setAttribute('aria-label', t('w.chartAria'));
   $('title').textContent = t('title.' + tab);
 }
-function changeLang(l) { S.lang = l; setLang(l); save(); applyStatic(); renderAll(); if (qOpen) drawQ() }
+function changeLang(l) { S.lang = l; setLang(l); save(); applyStatic(); renderAll(); renderUpdate(); if (qOpen) drawQ() }
 
 /* ---------- navigation: tabs, sub-tabs, Android's back button ---------- */
 let tab = 'battle';
@@ -345,7 +345,7 @@ const APP = defaultLang() === 'fr' ? 'Jeûne' : 'Fasting'; // the app's name on 
 async function renderSettings() {
   const st = await notifStatus(), nx = nextAlerts()[0], late = backupDays() >= 14;
   const warn = st === 'prompt' || st === 'denied';
-  document.querySelector('[data-tab=settings]').classList.toggle('dot', late || warn);
+  document.querySelector('[data-tab=settings]').classList.toggle('dot', late || warn || !!update());
   if (tab !== 'settings') return;
   const notif = st === 'granted'
     ? sw('nStart', t('nt.sStart'), '', S.nStart !== false) + sw('nEnd', t('nt.sEnd'), t('nt.sEndD'), S.nEnd !== false) +
@@ -353,13 +353,13 @@ async function renderSettings() {
        <details><summary>${t('nt.late')}</summary>${t('nt.lateP', { app: APP })}</details>`
     : st === 'prompt' ? `<div class="warn">${t('nt.off')}</div><button class="btn" type="button" data-do="allow">${t('nt.allow')}</button>`
     : st === 'denied' ? `<div class="warn">${t('nt.blocked', { app: APP })}</div>` : `<p>${t('nt.browser')}</p>`;
-  $('settings').innerHTML = `<div class="setg"><h2>${t('nt.h')}</h2>${notif}</div>
+  $('settings').innerHTML = `${update() ? updateHTML() : ''}<div class="setg"><h2>${t('nt.h')}</h2>${notif}</div>
    <div class="setg"><h2>${t('set.lang')}</h2>${segHTML('lang', [['fr', 'Français'], ['en', 'English']], getLang())}</div>
    <div class="setg"><h2>${t('set.units')}</h2>${segHTML('unit', [['kg', 'kg'], ['lb', 'lb']], S.unit)}</div>
    <div class="setg"><h2>${t('h2.backup')}</h2>${late ? `<div class="warn">${S.lastBackup ? t('bk.ago', { n: backupDays() }) : t('bk.never')} ${t('bk.warn')}</div>` : ''}<p>${t('bk.p')}</p>
     <div class="pacts"><button class="btn" type="button" data-do="export">${t('bk.out')}</button><button class="btn ghost" type="button" data-do="import">${t('bk.in')}</button></div>
     ${S.lastBackup ? `<p>${t('bk.last', { d: esc(fmtDT(S.lastBackup)) })}</p>` : ''}</div>
-   <div class="setg"><h2>${t('set.about')}</h2><div class="about">${document.querySelector('#bar .glyph').outerHTML}<p>${t('set.rune')}</p></div><p>${t('set.version', { v: VER })}</p></div>`;
+   ${update() ? '' : updateHTML()}<div class="setg"><h2>${t('set.about')}</h2><div class="about">${document.querySelector('#bar .glyph').outerHTML}<p>${t('set.rune')}</p></div><p>${t('set.version', { v: VER })}</p></div>`;
 }
 $('settings').addEventListener('change', e => { const k = e.target.dataset.sw; if (k) { S[k] = e.target.checked; save(); renderSettings() } });
 $('settings').addEventListener('click', async e => {
@@ -368,9 +368,54 @@ $('settings').addEventListener('click', async e => {
   if (set === 'unit') { S.unit = v; save(); renderAll(); renderSettings() }
   if (b.dataset.do === 'allow') allowNotif();
   if (b.dataset.do === 'test') { await testAlert(words()); toast(t('t.testSent')) }
+  if (b.dataset.do === 'update') startUpdate();
+  if (b.dataset.do === 'check') checkUpdate(true);
   if (b.dataset.do === 'export') exportBackup();
   if (b.dataset.do === 'import') $('bkIn').click();
 });
+
+/* ---------- updates ---------- */
+// Kept apart from S so it never ends up in a backup. at: last check. latest: what GitHub had then.
+const LSU = 'fastapp.update';
+let U = { at: 0, latest: null }, upMsg = '', upBusy = false;
+try { U = { ...U, ...JSON.parse(localStorage.getItem(LSU)) } } catch (e) { }
+const update = () => U.latest && newer(U.latest.version, VER) ? U.latest : null;
+function renderUpdate() {
+  const u = update(); $('upd').hidden = !u;
+  if (u) $('upd').innerHTML = `<span>${t('up.ready', { v: esc(u.version) })}</span><b>${t('up.go')}</b>`;
+  renderSettings();
+}
+function updateHTML() {
+  if (!native) return '';
+  const u = update();
+  return `<div class="setg"><h2>${t('up.h')}</h2>` + (u
+    ? `<div class="upbox"><b>${t('up.ready', { v: esc(u.version) })}</b><p>${esc(u.notes?.[getLang()] || u.notes?.en || '')}</p><button class="btn" type="button" id="upGo" data-do="update" ${upBusy ? 'disabled' : ''}>${upBusy ? t('up.pct', { n: 0 }) : t('up.go')}</button></div>`
+    : `<div class="pacts"><button class="btn ghost" type="button" data-do="check" ${upBusy ? 'disabled' : ''}>${t(upBusy ? 'up.checking' : 'up.check')}</button></div>`) +
+    `${upMsg ? `<p role="status">${t('up.' + upMsg, { app: APP })}</p>` : ''}${sw('nUpd', t('up.auto'), t('up.autoD'), S.nUpd !== false)}</div>`;
+}
+// By itself at most once a day, and silent when there is no connection. `asked`: the person pressed the button.
+async function checkUpdate(asked) {
+  const age = Date.now() - U.at;
+  if (!native || upBusy || (!asked && (S.nUpd === false || (age >= 0 && age < 20 * H)))) return;
+  if (asked) { upBusy = true; upMsg = ''; renderSettings() }
+  try {
+    U = { at: Date.now(), latest: await latestVersion() };
+    localStorage.setItem(LSU, JSON.stringify(U));
+    if (asked) upMsg = update() ? '' : 'none';
+  } catch (e) { if (asked) upMsg = 'offline' }
+  if (asked) upBusy = false;
+  renderUpdate();
+}
+async function startUpdate() {
+  const u = update(); if (!u || upBusy) return;
+  if (!await canInstall() && await ask(t('up.allowT'), `<p>${t('up.allowP', { app: APP })}</p>`, [{ t: t('ask.cancel'), ghost: 1 }, { t: t('up.allow') }]) !== 1) return;
+  upBusy = true; upMsg = ''; go('settings');
+  try { await installUpdate(u) }
+  catch (e) { upMsg = { OFFLINE: 'offline', NOT_ALLOWED: 'denied', BAD_FILE: 'bad' }[e?.code] || 'failed' }
+  upBusy = false; renderSettings();
+}
+onProgress(n => { const b = $('upGo'); if (b && upBusy) b.textContent = t('up.pct', { n }) });
+$('upd').addEventListener('click', startUpdate);
 
 /* ---------- ranks and trophies: celebrate what is new ---------- */
 async function checkProgress() {
@@ -538,6 +583,6 @@ save(); renderAll();
 checkProgress();
 if (!S.profile) openQuiz();
 document.body.classList.add('ready');
-version().then(v => { VER = v; renderSettings() });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastLog = 0; renderAll(); refreshAlerts() } });
+version().then(v => { VER = v; renderUpdate(); checkUpdate() });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastLog = 0; renderAll(); refreshAlerts(); checkUpdate() } });
 setInterval(tick, 1000);

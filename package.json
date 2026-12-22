@@ -1,12 +1,13 @@
 {
   "name": "fasting-tracker",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",
     "sync": "node tools/vendor.mjs && cap sync android",
-    "apk": "npm run sync && node tools/apk.mjs"
+    "apk": "npm run sync && node tools/apk.mjs",
+    "release": "npm test && npm run apk && node tools/publish.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",

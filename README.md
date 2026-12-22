@@ -4,7 +4,8 @@ A personal intermittent-fasting app for Android, in French and English. A questi
 decides when each fast starts and ends, and the phone says so: one alert when a fast starts, and "Did you hold?"
 with Yes / No buttons the minute it ends.
 
-All data stays on the phone. The app does not even have the internet permission. A backup file moves the data to a new phone.
+All data stays on the phone. The app goes online for one thing only: asking this repository whether a newer version exists,
+and downloading it. The screens are blocked from the internet. A backup file moves the data to a new phone.
 
 **The rune** joins two old ones on a single stave: ᚾ *Nauthiz*, need and the endurance it forges, and
 ᛜ *Ingwaz*, the seed, growth that happens quietly inside.
@@ -21,12 +22,15 @@ phone's features (notifications, back button, share sheet).
 | `www/css/style.css` | Viking theme. Colours are CSS variables in `:root` |
 | `www/js/core.js` | Pure logic, no screen: plan, schedule, which alerts to send, streaks, ranks, trophies, weight average |
 | `www/js/i18n.js` | Every word of the app in `en` and `fr`, plus `t('key', {vars})` |
-| `www/js/native.js` | The only file that talks to Android |
+| `www/js/native.js` | The only script that talks to Android |
 | `www/js/app.js` | Storage, tabs, buttons, dialogs, questionnaire, backups |
+| `android/app/src/main/java/.../UpdaterPlugin.java` | The only code that goes online: finds, downloads, checks and opens an update |
 | `android/` | The Android project: icon, splash screen, permissions, app name (`res/values`, `res/values-fr`) |
 | `capacitor.config.json` | App id, background colour, notification icon |
 | `tools/vendor.mjs` | Copies the fonts and the Capacitor script into `www/vendor/`, and adds `timeoutAfter` to the notification plugin |
 | `tools/apk.mjs` | Builds the signed APK |
+| `tools/publish.mjs` | Publishes the APK for the Update button |
+| `release-notes.json` | What changed in each version, in both languages. Shown in the app next to the Update button |
 | `tests/core.test.js` | Tests for `core.js` |
 
 ## Set up a computer
@@ -42,9 +46,11 @@ npm install
 1. Edit the files in `www/`.
 2. `npm test`
 3. Raise `version` in `package.json` (for example `1.0.0` to `1.1.0`). Android refuses to go back to an older version.
-4. `npm run apk` writes `release/Fasting-<version>.apk`.
-5. Send that file to the phone and open it. It installs over the current app and keeps the data.
-6. Commit and push.
+4. Say what changed, in `en` and `fr`, in `release-notes.json`.
+5. Commit and push to `main`.
+6. `npm run release` tests, builds and publishes. On the phone, tap **Update**. The data stays.
+
+`npm run apk` only builds `release/Fasting-<version>.apk`, to install by hand.
 
 To look at the screens on a computer, serve `www/` with any static server after `npm run sync`. Notifications only work on Android.
 
@@ -65,6 +71,15 @@ fasting-signing/
 
 Keep a copy somewhere safe and never commit it. Without it, the only way forward is: export a backup, uninstall, install, import.
 If the folder is missing, the build uses Android's debug key.
+
+## Updates
+
+`npm run release` adds the APK and `latest.json` to the `releases` branch, which holds only published versions.
+The app reads `latest.json` once a day (or when asked) and offers the version if it is newer. It downloads the APK, checks its
+SHA-256, app id and version, then opens Android's own install screen. Android refuses any APK not signed with the same key.
+
+The address is written in `UpdaterPlugin.java`. If this repository is renamed, made private or deleted, updates stop
+and the next APK has to be installed by hand. The app itself keeps working.
 
 ## Notifications
 
@@ -92,7 +107,7 @@ Each alert removes itself just before the next one (`ttl`). Two alerts from one 
 
 ```js
 S = { plan: 16, auto: true, unit: 'kg', goal: 82 /* kg */, lang: 'fr' | 'en', active: null | {start, goalH},
-      nStart: true, nEnd: true /* notification switches */,
+      nStart: true, nEnd: true /* notification switches */, nUpd: true /* daily update check */,
       profile: {goal, sex, age, cm | ft+inch, w, gw, act, exp, hunger, wake, bed, pref, health[], at},
       water: {'YYYY-MM-DD': glasses}, firstUse, lastBackup, rankSeen, seenTro: [], skip: [] }
 fasts   = [{ id: String(start), start, end, goalH, auto?, status?: 'ok' | 'broken', hunger?: 1-5, energy?: 1-5 }]   // times in ms

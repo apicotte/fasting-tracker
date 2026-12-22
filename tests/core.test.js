@@ -1,7 +1,7 @@
 // Run with: npm test   (or: node --test tests/)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { H, DAY, WEEK, windowFor, recommend, makePlanner, sched, met, streak, bestStreak, rankOf, trophies, movingAvg, alertPlan, alertId } from '../www/js/core.js';
+import { H, DAY, WEEK, windowFor, recommend, makePlanner, sched, met, streak, bestStreak, rankOf, trophies, movingAvg, alertPlan, alertId, newer } from '../www/js/core.js';
 
 const base = { unit: 'kg', age: 38, cm: 178, w: 95, gw: 82, sex: 'm', act: '1.2', goal: 'lose', exp: 'new', hunger: 'ok', pref: 'b', wake: '07:00', bed: '23:00', health: ['none'] };
 
@@ -129,4 +129,9 @@ test('alert ids are unique 32-bit numbers that never clash with the Yes/No butto
   // The codes above are Java's String.hashCode() of the button ids.
   const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0);
   assert.equal(hash('yes'), 119527); assert.equal(hash('no'), 3521);
+});
+
+test('versions compare as numbers, and nonsense is never an update', () => {
+  assert.ok(newer('1.1.0', '1.0.9')); assert.ok(newer('1.10.0', '1.9.9')); assert.ok(newer('2.0.0', '1.99.99'));
+  for (const [a, b] of [['1.1.0', '1.1.0'], ['1.0.9', '1.1.0'], ['1.9.0', '1.10.0'], ['x', '1.0.0'], ['1.2', '1.0.0'], [undefined, '1.0.0'], ['1.1.0', 'test'], ['1.1.0', '']]) assert.equal(newer(a, b), false);
 });

@@ -178,3 +178,12 @@ export function alertPlan({ profile, planner, auto, active, isDone, now, days = 
   }
   return out.sort((a, b) => a.at - b.at);
 }
+
+/* ---------- versions ---------- */
+// newer('1.10.0', '1.9.2') is true. Anything that is not three numbers is never newer.
+export function newer(a, b) {
+  const [x, y] = [a, b].map(v => /^\d+\.\d+\.\d+$/.test(v) ? v.split('.').map(Number) : null);
+  if (!x || !y) return false;
+  const i = x.findIndex((n, j) => n !== y[j]);
+  return i >= 0 && x[i] > y[i];
+}

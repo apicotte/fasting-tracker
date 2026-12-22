@@ -5,7 +5,7 @@ export const native = !!window.Capacitor?.isNativePlatform?.();
 const P = {};
 if (native) {
   const { registerPlugin } = await import('../vendor/capacitor-core.js');
-  for (const n of ['LocalNotifications', 'App', 'Filesystem', 'Share']) P[n] = registerPlugin(n);
+  for (const n of ['LocalNotifications', 'App', 'Filesystem', 'Share', 'Updater']) P[n] = registerPlugin(n);
 }
 const CHANNEL = 'fasts', TEST_ID = 4;
 
@@ -71,3 +71,10 @@ export async function shareFile(name, data) {
   const { uri } = await P.Filesystem.writeFile({ path: name, data, directory: 'CACHE', encoding: 'utf8' });
   try { await P.Share.share({ title: name, files: [uri] }); return true } catch (e) { if (/cancel/i.test(e?.message || '')) return false; throw e }
 }
+
+/* ---------- updates (android/.../UpdaterPlugin.java) ---------- */
+
+export const latestVersion = () => P.Updater.check(); // {version, file, sha256, notes: {en, fr}}
+export const canInstall = async () => (await P.Updater.canInstall()).ok;
+export const installUpdate = u => P.Updater.install({ file: u.file, sha256: u.sha256 });
+export const onProgress = cb => native && P.Updater.addListener('progress', e => cb(e.percent));
