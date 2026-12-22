@@ -79,6 +79,9 @@ Keep a copy somewhere safe and never commit it. Without it, the only way forward
 The app reads `latest.json` once a day (or when asked) and offers the version if it is newer. It downloads the APK, checks its
 SHA-256, app id and version, then opens Android's own install screen. Android refuses any APK not signed with the same key.
 
+GitHub caches files for up to 5 minutes, so a new version can take that long to show up. Google Play Protect may offer to
+scan each new version, because it has never seen it: choose *Scan app*, then *Install*.
+
 The address is written in `UpdaterPlugin.java`. If this repository is renamed, made private or deleted, updates stop
 and the next APK has to be installed by hand. The app itself keeps working.
 
