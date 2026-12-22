@@ -1,60 +1,65 @@
 # Fasting tracker
 
-A personal intermittent-fasting app. Plain HTML, CSS and JavaScript: no framework, no build step.
-All data stays on the phone (localStorage). Backups move it to a new phone.
+A personal intermittent-fasting app, in French and English. Plain HTML, CSS and JavaScript modules:
+no framework, no build step. All data stays on the phone (localStorage). Backups move it to a new phone.
+
+Live at https://apicotte.github.io/fasting-tracker/ (GitHub Pages, branch `main`, folder `/`).
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `index.html` | The whole app: styles, markup and script |
-| `manifest.webmanifest` | Lets Chrome install it with its own name and icon |
-| `sw.js` | Service worker: caches the app so it opens offline |
-| `icon-192.png`, `icon-512.png`, `icon-maskable.png` | App icons |
-
-## Put it online (one time)
-
-It has to be served over HTTPS so it can be installed. The easiest way:
-
-1. On your computer, go to https://app.netlify.com/drop and sign up (free).
-2. Drag the whole `fasting-app` folder onto the page.
-3. Netlify gives you a link like `https://something.netlify.app`. Rename it in Site settings if you like.
-4. Open that link in Chrome on your phone, tap ⋮, then **Install app** (or **Add to home screen**).
-
-GitHub Pages works too: push the folder to a repo and turn on Pages in the repo settings.
+| `index.html` | Markup only. Text comes from `data-i18n="key"` attributes |
+| `css/style.css` | Viking theme. Colours are CSS variables in `:root` (`--g` blood red, `--g2` bronze) |
+| `js/core.js` | Pure logic, no DOM: plan, schedule, adaptation, streaks, ranks, trophies, weight average |
+| `js/i18n.js` | Every word of the app in `en` and `fr`, plus `t('key', {vars})` |
+| `js/app.js` | Storage, screens, buttons, questionnaire, calendar file, backups |
+| `sw.js` | Service worker: caches the app so it opens offline and updates itself |
+| `manifest.webmanifest`, `icon-*.png` | Lets Chrome install it with its own name and icon |
+| `tests/core.test.js` | Tests for `core.js` (Node's built-in test runner) |
 
 ## Update it
 
 1. Edit the files.
-2. In `sw.js`, bump `VERSION` (for example `fast-v2`) so phones fetch the new version.
-3. Drag the folder onto Netlify again (Deploys → drag and drop).
-4. Close and reopen the app on your phone, twice if needed.
+2. In `sw.js`, bump `VERSION` (for example `fast-v4`). If you add a file, add it to `SHELL`.
+3. `npm test`
+4. Commit and push to `main`. GitHub Pages republishes in a minute or two.
+5. On the phone, open the app while online. It loads the new version; close and reopen it if it still shows the old one.
 
 Data is not touched by updates. Keep the localStorage key `fastapp.v1` and the record shapes,
 or write a conversion, so saved data still loads.
 
-## Code map (`index.html`)
+## Tests
 
-| Section | What's in it |
+```
+npm test
+```
+
+Needs Node 18 or newer, nothing to install. To check daylight-saving handling in your own zone,
+the schedule test uses the machine's time zone (`TZ=America/Toronto npm test` on macOS/Linux).
+
+## Code map
+
+**`js/core.js`**
+
+| Function | What it does |
 |---|---|
-| `<style>` | Mainframe theme. Colours are CSS variables in `:root` (`--g` is the main green) |
-| `<header>` / `<main>` | Timer ring, plan card, stats, body stages, 7-day chart, weight, backup |
-| `#quiz` | Full-screen questionnaire overlay |
-| `storage` | `S` (settings, profile, manual fast), `fasts[]`, `weights[]`; saved to localStorage. The `db` branch only runs in the claude.ai version |
-| `helpers` | Time formatting, kg/lb conversion, toast |
-| `render` | `PLANS`, `STAGES`, the ring, stats, streak, week chart, weight chart (SVG) |
-| `automatic schedule` | `sched()` builds each day's fast from the profile; `autoCur()` / `autoNext()`; `autoLog()` saves finished fasts on its own |
-| `actions` | Start/end buttons, edit start time, plan picker, delete, weight form |
-| `personal plan` | `recommend()`: safety checks, weekly ramp, calories (Mifflin-St Jeor), protein, goal date; `windowFor()` places the eating window |
-| `phone alerts` | `.ics` file with alarms (8 weeks), Google Calendar links, `saveFile()`, backup export/import |
-| `questionnaire` | `Q[]` (the questions), `drawQ()`, `resultHTML()`, `finishQuiz()` |
-| `boot` | Loads data, registers the service worker, opens the quiz the first time |
+| `recommend(profile)` | Safety checks, weekly ramp, calories (Mifflin-St Jeor minus 500), protein, BMI, weeks to goal, and the reasons (`why` keys) |
+| `windowFor(profile, h)` | Places the eating window from wake/bed time and the meal to skip |
+| `makePlanner(profile, fasts)` | Adapts the ramp: a hard week (under half won) repeats a step, an easy week (90%+ won) skips one. Only reported fasts count |
+| `sched(profile, planner, from, to)` | Each day's automatic fast. Built from calendar dates, so clock times hold across daylight saving |
+| `met`, `streak`, `bestStreak` | A fast is won when it reached its goal and was not reported broken. Automatic fasts count once confirmed |
+| `rankOf`, `trophies`, `movingAvg` | Ranks (Thrall to Konungr), trophies, 7-day weight average |
+
+**`js/app.js`**: storage, timer `tick()`, automatic logging `autoLog()`, check-in card, banners (backup due, calendar alerts out of date),
+rank and trophies, water, weight chart, plan card, `.ics` export, backup export/import, questionnaire (`drawQ`, `resultHTML`, `finishQuiz`), boot.
 
 ## Data shapes
 
 ```js
-S = { plan: 16, auto: true, unit: 'kg', goal: 82 /* kg */, active: null | {start, goalH},
-      profile: {goal, sex, age, cm | ft+inch, w, gw, act, exp, hunger, wake, bed, pref, health[], at} }
-fasts   = [{ id: String(start), start, end, goalH, auto? }]   // times in ms
+S = { plan: 16, auto: true, unit: 'kg', goal: 82 /* kg */, lang: 'fr' | 'en', active: null | {start, goalH},
+      profile: {goal, sex, age, cm | ft+inch, w, gw, act, exp, hunger, wake, bed, pref, health[], at},
+      water: {'YYYY-MM-DD': glasses}, firstUse, lastBackup, ics: {sig, until}, rankSeen, seenTro: [], skip: [] }
+fasts   = [{ id: String(start), start, end, goalH, auto?, status?: 'ok' | 'broken', hunger?: 1-5, energy?: 1-5 }]   // times in ms
 weights = [{ id: 'YYYY-MM-DD', kg }]
 ```
