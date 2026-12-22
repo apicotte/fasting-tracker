@@ -1,0 +1,7 @@
+node_modules/
+*.keystore
+*.jks
+keystore.properties
+*.apk
+*.aab
+www/vendor/

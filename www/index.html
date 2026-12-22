@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f0c0a">
+<title>Fasting</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!-- Every screen is a .view. The tab bar at the bottom shows one at a time (see go() in js/app.js). -->
+<div id="app">
+ <header id="bar">
+  <svg class="glyph" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 2V96M25 14L75 40M50 46L76 71L50 96L24 71Z"/></svg>
+  <h1 id="title"></h1>
+ </header>
+
+ <main id="views">
+  <section class="view" id="v-battle">
+   <div id="checkin" hidden></div>
+   <div id="quizCard" hidden></div>
+   <div class="ringBox">
+    <svg viewBox="-14 -14 228 228" aria-hidden="true">
+     <defs>
+      <linearGradient id="blood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8452c"/><stop offset="1" stop-color="#8e1f12"/></linearGradient>
+      <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8e5f1e"/><stop offset="1" stop-color="#e0a845"/></linearGradient>
+      <path id="rp" d="M100,100 m-105,0 a105,105 0 1,1 210,0 a105,105 0 1,1 -210,0"/>
+     </defs>
+     <text id="runes"><textPath href="#rp">ᚠᚢᚦᚨᚱᚲ ᚷᚹᚺᚾᛁᛃ ᛇᛈᛉᛊᛏᛒ ᛖᛗᛚᛜᛞᛟ ᚠᚢᚦᚨᚱᚲ ᚷᚹᚺᚾᛁᛃ ᛇᛈᛉᛊᛏᛒ ᛖᛗᛚᛜᛞᛟ ᚠᚢᚦᚨᚱᚲ ᚷᚹᚺᚾ</textPath></text>
+     <circle cx="100" cy="100" r="96" fill="none" stroke="#000" stroke-width="2"/>
+     <circle cx="100" cy="100" r="88" fill="none" stroke="var(--track)" stroke-width="14"/>
+     <circle cx="100" cy="100" r="88" fill="none" stroke="#000" stroke-width="14" stroke-dasharray="1.5 12.3" opacity=".7"/>
+     <circle id="arc" cx="100" cy="100" r="88" fill="none" stroke="url(#blood)" stroke-width="14" stroke-linecap="butt" stroke-dasharray="0 999"/>
+     <g id="ticks"></g>
+    </svg>
+    <div class="ringIn">
+     <div id="state"></div>
+     <div id="clock">00:00:00</div>
+     <div id="sub"></div>
+     <button id="stageNow" type="button"></button>
+    </div>
+   </div>
+   <div class="times">
+    <button id="startBtn" type="button"><small data-i18n="started"></small><b id="startTxt"></b></button>
+    <div><small data-i18n="goalEnd"></small><b id="goalTxt"></b></div>
+   </div>
+   <button id="go" class="main" type="button"></button>
+   <div class="plans" id="plans" role="group" data-i18n-aria="plan.pick"></div>
+   <div class="strip">
+    <button type="button" data-go="glory"><b id="stStreak">0</b><small data-i18n="stats.streak"></small></button>
+    <button type="button" data-go="glory"><b id="stRank"></b><small data-i18n="h2.rank"></small></button>
+    <button type="button" id="stWaterBtn" data-i18n-aria="water.add"><b><span id="stWater">0</span><i>/8</i> +</b><small data-i18n="water.short"></small></button>
+   </div>
+  </section>
+
+  <section class="view" id="v-plan" hidden><div id="myplan"></div></section>
+
+  <section class="view" id="v-glory" hidden>
+   <div class="seg" data-seg="glory">
+    <button type="button" data-s="rank" data-i18n="h2.rank"></button>
+    <button type="button" data-s="tro" data-i18n="rank.trophies"></button>
+    <button type="button" data-s="hist" data-i18n="hist.tab"></button>
+   </div>
+   <div data-p="rank">
+    <div class="rankbox"><div class="rune" id="rkRune"></div><div><b id="rkName"></b><small id="rkDesc"></small><div class="bar"><i id="rkBar"></i></div><small id="rkNext"></small></div></div>
+    <div class="stats">
+     <div><b id="sStreak" class="acc">0</b><small data-i18n="stats.streak"></small></div>
+     <div><b id="sCount">0</b><small data-i18n="stats.wins"></small></div>
+     <div><b id="sAvg">0h</b><small data-i18n="stats.avg"></small></div>
+     <div><b id="sLong">0h</b><small data-i18n="stats.long"></small></div>
+    </div>
+    <h2 data-i18n="h2.battles"></h2>
+    <div class="week" id="week"></div>
+   </div>
+   <div data-p="tro"><ul class="tro" id="tro"></ul></div>
+   <div data-p="hist"><ul class="hist" id="hist"></ul></div>
+  </section>
+
+  <section class="view" id="v-body" hidden>
+   <div class="seg" data-seg="body">
+    <button type="button" data-s="weight" data-i18n="h2.weight"></button>
+    <button type="button" data-s="water" data-i18n="water.short"></button>
+   </div>
+   <div data-p="weight">
+    <form class="wrow" id="wform">
+     <label><span id="wLabel"></span><input id="wIn" type="number" inputmode="decimal" step="0.1" min="20" max="900"></label>
+     <button class="btn" type="submit" data-i18n="w.save"></button>
+    </form>
+    <div class="wfig">
+     <div><b id="wNow">—</b><small data-i18n="w.now"></small></div>
+     <div><b id="wAvg">—</b><small data-i18n="w.avg"></small></div>
+     <div><b id="wChange">—</b><small data-i18n="w.change"></small></div>
+     <div><b id="wLeft">—</b><small data-i18n="w.left"></small></div>
+    </div>
+    <svg id="wchart" role="img"></svg>
+    <div class="legend"><span><i class="l1"></i><span data-i18n="w.avgLine"></span></span><span><i class="l2"></i><span data-i18n="w.daily"></span></span></div>
+    <div class="pacts two"><button class="btn ghost" type="button" id="goalW" data-i18n="w.goal"></button><button class="btn ghost" type="button" id="logW" data-i18n="w.log"></button></div>
+   </div>
+   <div data-p="water">
+    <div class="wbig"><b id="wtN">0</b><small data-i18n="water.today"></small></div>
+    <div class="water"><button class="wbtn" id="wMinus" type="button" data-i18n-aria="water.rm">−</button><div class="cups" id="cups"></div><button class="wbtn" id="wPlus" type="button" data-i18n-aria="water.add">+</button></div>
+    <p class="note" data-i18n="water.p"></p>
+    <h2 data-i18n="water.week"></h2>
+    <div class="week blue" id="wweek"></div>
+   </div>
+  </section>
+
+  <section class="view" id="v-settings" hidden><div id="settings"></div><input id="bkIn" type="file" accept="application/json,.json" hidden></section>
+ </main>
+
+ <nav id="tabs">
+  <button type="button" data-tab="battle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3l12.5 12.5M20 3L7.500 15.500M13.500 18.500l5-5M16.500 16.500L20 20M10.500 18.500l-5-5M7.500 16.500L4 20"/></svg><span data-i18n="tab.battle"></span></button>
+  <button type="button" data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2.500 6 2.500 6-2.500V18l-6 2.500L9 18l-6 2.500zM9 3.500V18M15 6v14.500"/></svg><span data-i18n="tab.plan"></span></button>
+  <button type="button" data-tab="glory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l8 3v6c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10v-6zM12 2.500v19M4 11.500h16"/></svg><span data-i18n="tab.glory"></span></button>
+  <button type="button" data-tab="body"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 21h10M4 6.500h16M4 6.500l-2.500 7h5zM20 6.500l-2.500 7h5z"/></svg><span data-i18n="tab.body"></span></button>
+  <button type="button" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.500h8M17 6.500h4M3 17.500h4M13 17.500h8"/><circle cx="14" cy="6.500" r="3"/><circle cx="10" cy="17.500" r="3"/></svg><span data-i18n="tab.settings"></span></button>
+ </nav>
+</div>
+
+<dialog id="dlg" aria-labelledby="dTitle">
+ <form id="dForm">
+  <h3 id="dTitle"></h3>
+  <div id="dBody"></div>
+  <div class="acts" id="dActs"></div>
+ </form>
+</dialog>
+<div id="toast" role="status"></div>
+<div id="quiz" role="dialog" aria-modal="true">
+ <div class="qin">
+  <div class="qtop"><button id="qback" type="button"></button><div class="qbar"><i id="qbar"></i></div><button id="qclose" type="button" data-i18n="q.later"></button></div>
+  <div id="qbody"></div>
+  <div class="qnext"><button id="qnext" class="main" type="button"></button></div>
+ </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

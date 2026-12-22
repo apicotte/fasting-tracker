@@ -150,3 +150,31 @@ export function movingAvg(weights) {
     return { id: w.id, t: w.t, kg: w.kg, avg: win.reduce((s, x) => s + x.kg, 0) / win.length };
   });
 }
+
+/* ---------- phone alerts ---------- */
+
+// Ids are built from the fast's start hour, so the same fast always gets the same id and rescheduling
+// never duplicates or steals an alert that is still on screen. The last digit is the kind.
+// Android adds a button's hash to the id (yes +119527, no +3521), so the digits 3 and 9 must stay unused.
+const KIND = { start: 1, end: 2, goal: 5 };
+export const alertId = (start, kind) => (Math.floor(start / H) - 490000) * 10 + KIND[kind];
+
+// Every alert to schedule for the next `days` days, oldest first.
+//   start: an automatic fast begins      end: an automatic fast is over, "did you hold?"
+//   goal:  a fast started by hand reaches its goal
+// `isDone(id)` is true for fasts already reported, broken or deleted.
+export function alertPlan({ profile, planner, auto, active, isDone, now, days = 30, wantStart = true, wantEnd = true }) {
+  const out = [];
+  // ttl: Android removes the alert after this long, just before the next one. Two alerts from one app get
+  // folded together, which would hide the Yes / No buttons.
+  const add = (kind, at, f, ttl = 0) => { if (at > now) out.push({ id: alertId(f.start, kind), kind, at, ttl, fast: { id: f.id, start: f.start, end: f.end, goalH: f.goalH } }) };
+  if (active && wantEnd) add('goal', active.start + active.goalH * H, { id: String(active.start), start: active.start, end: active.start + active.goalH * H, goalH: active.goalH });
+  if (auto && profile) {
+    for (const f of sched(profile, planner, now, now + days * DAY)) {
+      if (isDone(f.id) || (active && f.start < active.start + active.goalH * H)) continue;
+      if (wantStart) add('start', f.start, f, f.goalH * H - 60e3);
+      if (wantEnd) add('end', f.end, f, Math.max(H, (24 - f.goalH) * H - 60e3));
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
+}

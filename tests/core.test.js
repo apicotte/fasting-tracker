@@ -1,7 +1,7 @@
 // Run with: npm test   (or: node --test tests/)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { H, DAY, WEEK, windowFor, recommend, makePlanner, sched, met, streak, bestStreak, rankOf, trophies, movingAvg } from '../js/core.js';
+import { H, DAY, WEEK, windowFor, recommend, makePlanner, sched, met, streak, bestStreak, rankOf, trophies, movingAvg, alertPlan, alertId } from '../www/js/core.js';
 
 const base = { unit: 'kg', age: 38, cm: 178, w: 95, gw: 82, sex: 'm', act: '1.2', goal: 'lose', exp: 'new', hunger: 'ok', pref: 'b', wake: '07:00', bed: '23:00', health: ['none'] };
 
@@ -90,4 +90,43 @@ test('automatic fasts count only once confirmed', () => {
   const f = { start: 0, end: 16 * H, goalH: 16, auto: true };
   assert.ok(!met(f));
   assert.ok(met({ ...f, status: 'ok' }));
+});
+
+const alerts = (over = {}) => {
+  const now = new Date(2027, 0, 5, 12).getTime(), p = { ...base, at: new Date(2027, 0, 4, 9).getTime() };
+  return { now, list: alertPlan({ profile: p, planner: makePlanner(p, [], now), auto: true, active: null, isDone: () => false, now, days: 30, ...over }) };
+};
+
+test('alerts: one at the start and one at the end of every automatic fast', () => {
+  const { now, list } = alerts();
+  assert.deepEqual(list.slice(0, 2).map(a => a.kind), ['start', 'end']);
+  assert.equal(list[0].at, new Date(2027, 0, 5, 20).getTime(), 'fast starts at 20:00 tonight');
+  assert.equal(list[1].at, new Date(2027, 0, 6, 9).getTime(), 'and 13 hours later it asks if you held');
+  assert.equal(list[1].fast.id, list[0].fast.id);
+  list.slice(0, 20).forEach((a, i) => assert.ok(a.at + a.ttl < list[i + 1].at, 'each alert is gone before the next one, so only one shows at a time'));
+  assert.ok(list.length >= 58 && list.every(a => a.at > now));
+});
+
+test('alerts: during a fast, the end question is still scheduled; a reported fast asks nothing', () => {
+  const now = new Date(2027, 0, 5, 23).getTime();
+  assert.equal(alerts({ now }).list[0].kind, 'end');
+  const running = String(new Date(2027, 0, 5, 20).getTime());
+  assert.equal(alerts({ now, isDone: id => id === running }).list[0].kind, 'start');
+});
+
+test('alerts: fasts started by hand get a goal alert, and switches turn each kind off', () => {
+  const start = new Date(2027, 0, 5, 10).getTime();
+  const { list } = alerts({ auto: false, active: { start, goalH: 16 } });
+  assert.deepEqual(list.map(a => [a.kind, a.at]), [['goal', start + 16 * H]]);
+  assert.ok(alerts({ wantStart: false }).list.every(a => a.kind === 'end'));
+  assert.equal(alerts({ wantStart: false, wantEnd: false }).list.length, 0);
+});
+
+test('alert ids are unique 32-bit numbers that never clash with the Yes/No button codes', () => {
+  const { list } = alerts({ days: 400 }), ids = list.map(a => a.id), codes = ids.flatMap(i => [i + 119527, i + 3521]);
+  assert.equal(new Set([...ids, ...codes]).size, ids.length * 3);
+  assert.ok(ids.every(i => Number.isInteger(i) && i > 0 && i < 2 ** 31));
+  // The codes above are Java's String.hashCode() of the button ids.
+  const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0);
+  assert.equal(hash('yes'), 119527); assert.equal(hash('no'), 3521);
 });
