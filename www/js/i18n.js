@@ -254,6 +254,6 @@ export const loc = () => DICT[lang].locale;
 export function t(path, vars) {
   let v = path.split('.').reduce((o, k) => o == null ? o : o[k], DICT[lang]);
   if (v == null) v = path.split('.').reduce((o, k) => o == null ? o : o[k], DICT.en);
-  if (typeof v === 'string' && vars) v = v.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  if (typeof v === 'string' && vars) v = v.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '').replace(/([ap]\.m\.)(<\/b>)?\.(?!\w)/g, '$1$2'); // "9:00 a.m." at the end of a sentence
   return v ?? path;
 }
