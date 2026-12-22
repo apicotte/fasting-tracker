@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fasting tracker</title>
+<meta name="claude:search" content="A personal intermittent fasting tracker with a big circular timer, fasting plans like 16:8, 18:6, 20:4 and one meal a day, and the body stages of a fast as hours pass. A short questionnaire about goals, body, activity, schedule and health builds a personal plan that ramps up week by week, with an eating window and calorie estimate. You start and end fasts, edit start times, see history, streaks and totals, and log your weight on a chart toward a goal, with automatic schedules, calendar alerts and backups. Viking war-camp look with runes, a shield-like timer, iron, bronze and blood red, made for phones, like Zero or FitFast.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f0c0a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Alegreya+Sans:wght@400;700&family=Noto+Sans+Runic&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--g:#c8321f;--g2:#e0a845;--dim:#7a5a36;--bg:#0f0c0a;--card:#1a1410;--ink:#efe2c8;--mute:#a8916f;--line:#3a2c20;--track:#2a211a;--red:#ff5a45;--iron:#3b3632;
+--hd:'Cinzel','Trajan Pro',Georgia,serif;--bd:'Alegreya Sans',system-ui,sans-serif;--rune:'Noto Sans Runic','Segoe UI Historic',serif;--glow:0 2px 0 #000,0 0 18px rgba(200,50,31,.35)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg)}
+body{color:var(--ink);font:17px/1.5 var(--bd);overflow-x:clip;background:radial-gradient(90% 60% at 50% 0,#2a1a10 0,transparent 70%),repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 2px,transparent 2px 7px),var(--bg)}
+h1,h2,.big{font-family:var(--hd);font-weight:700}
+h2{font-size:26px;margin:0 0 14px;line-height:1.1;color:var(--g2);letter-spacing:.02em;text-shadow:0 2px 0 #000;display:flex;align-items:center;gap:10px}
+h2::before{content:"ᛟ";font-family:var(--rune);color:var(--g);font-size:22px}
+h2::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(--dim),transparent)}
+.wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.band{background:radial-gradient(70% 55% at 50% 42%,rgba(200,70,20,.35) 0,transparent 70%),linear-gradient(#140d09,#0f0c0a);color:var(--ink);padding-top:max(18px,env(safe-area-inset-top,0px));padding-bottom:28px;border-bottom:3px solid var(--iron);box-shadow:0 1px 0 var(--dim)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:26px;margin:0;line-height:1;color:var(--ink);text-shadow:0 2px 0 #000;letter-spacing:.04em}
+h1::before{content:"ᚠ ";font-family:var(--rune);color:var(--g)}
+#sync{font-size:14px;color:var(--mute);white-space:nowrap}
+.ringBox{position:relative;width:min(84vw,340px);aspect-ratio:1;margin:14px auto 8px}
+.ringBox svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.ringBox::before{content:"";position:absolute;inset:9%;border-radius:50%;background:radial-gradient(circle at 50% 40%,#3a2617 0,#1d140e 60%,#120c08 100%),repeating-linear-gradient(90deg,rgba(0,0,0,.25) 0 2px,transparent 2px 26px);box-shadow:inset 0 0 0 3px #000,inset 0 0 40px rgba(0,0,0,.8)}
+#runes{font-family:var(--rune);font-size:10.5px;fill:var(--dim);letter-spacing:2px}
+.ringIn{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:19%}
+#state{font:700 13px var(--hd);color:var(--g2);letter-spacing:.12em;text-transform:uppercase}
+#clock{font:700 clamp(40px,12vw,56px)/1 var(--hd);font-variant-numeric:tabular-nums lining-nums;color:var(--ink);text-shadow:0 3px 0 #000,0 0 20px rgba(224,168,69,.25);margin:2px 0}
+#sub{font-size:15px;color:var(--mute)}
+#stageNow{font:700 13px var(--hd);color:var(--ink);background:var(--g);margin-top:8px;padding:3px 10px;letter-spacing:.06em;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,6px 100%,0 50%)}
+#stageNow:empty{display:none}
+.times{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:8px 0 16px}
+.times button{background:linear-gradient(#211913,#17110d);border:1px solid var(--line);border-top-color:#4a3828;color:var(--ink);border-radius:4px;padding:9px 12px;text-align:left;font:inherit;min-height:44px}
+.times button:disabled{cursor:default}
+.times small{display:block;font:700 11px var(--hd);color:var(--mute);letter-spacing:.1em;text-transform:uppercase}
+.times b{font-weight:700;color:var(--g2)}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,label:focus-within{outline:2px solid var(--g2);outline-offset:2px}
+.main{display:block;width:100%;border:2px solid #000;border-radius:4px;padding:15px;font:700 20px/1.1 var(--hd);letter-spacing:.06em;background:linear-gradient(#d63c26,#8e1f12);color:#fff3e0;min-height:56px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 0 1px var(--dim),0 6px 18px rgba(0,0,0,.6);text-shadow:0 1px 0 #000;text-transform:uppercase}
+.main.end{background:linear-gradient(#3f3832,#24201c);color:var(--ink)}
+.main:disabled{opacity:1;background:linear-gradient(#2a211a,#1c1611);color:var(--mute);box-shadow:0 0 0 1px var(--line);cursor:default;font-size:16px}
+.plans{display:flex;gap:8px;overflow-x:auto;padding:4px 0 2px;margin-top:14px;scrollbar-width:none}
+.plans button{flex:none;border:1px solid var(--dim);background:#17110d;color:var(--ink);border-radius:4px;padding:8px 14px;font:700 16px var(--hd);min-height:44px}
+.plans button[aria-pressed=true]{background:var(--g2);color:#1a0f06;border-color:var(--g2)}
+section{padding:30px 0 6px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--iron);border-bottom:2px solid var(--iron);background:var(--card)}
+.stats div{padding:12px 6px;text-align:center}
+.stats div+div{border-left:1px solid var(--line)}
+.stats b{display:block;font:700 28px/1.1 var(--hd);color:var(--ink)}
+.stats b.acc{color:var(--g);text-shadow:0 2px 0 #000}
+.stats small{color:var(--mute);font-size:13px}
+.stages{list-style:none;margin:0;padding:0}
+.stages li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;padding:10px 8px;border-bottom:1px solid var(--line)}
+.stages li .h{font:700 18px/1.2 var(--hd);color:var(--dim)}
+.stages li strong{font-weight:700;color:var(--ink)}
+.stages li p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.stages li.on{background:linear-gradient(90deg,rgba(200,50,31,.22),transparent);border-left:3px solid var(--g)}
+.stages li.on .h,.stages li.on strong{color:var(--g2)}
+.stages li.on strong::after{content:"  ⚔ now";font-size:13px;color:var(--g)}
+.stages li.done .h{color:var(--ink)}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:150px;margin:6px 0 4px;border-bottom:2px solid var(--iron)}
+.week div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:13px;color:var(--mute)}
+.week i{display:block;width:70%;max-width:34px;background:linear-gradient(#6d5134,#3e2c1c);border:1px solid #000;border-radius:3px 3px 0 0}
+.week i.hit{background:linear-gradient(#e0a845,#8e5f1e)}
+.week span.v{font-size:13px;color:var(--ink);font-weight:700}
+.hist{list-style:none;margin:8px 0 0;padding:0}
+.hist li{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.hist .d{flex:1}
+.hist .d b{font-weight:700}
+.hist .d small{display:block;color:var(--mute);font-size:13px}
+.hist .dur{font:700 20px/1 var(--hd);color:var(--ink)}
+.hist .ok{color:var(--g2)}
+.x{border:0;background:transparent;color:var(--mute);font-size:22px;width:44px;height:44px}
+.empty{color:var(--mute);padding:14px 0}
+.wrow{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.wrow label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);flex:1 1 120px}
+input,select{font:16px var(--bd);padding:10px 12px;border-radius:4px;border:1px solid var(--dim);background:#120d0a;color:var(--ink);min-height:44px;width:100%;color-scheme:dark}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid #000;border-radius:4px;background:linear-gradient(#e0a845,#a8721f);color:#1a0f06;font:700 15px var(--hd);letter-spacing:.03em;padding:10px 16px;min-height:44px;text-decoration:none;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.ghost{background:transparent;color:var(--g2);border-color:var(--dim);box-shadow:none}
+.wfig{display:flex;gap:22px;flex-wrap:wrap;margin:14px 0 6px}
+.wfig b{display:block;font:700 28px/1.1 var(--hd);color:var(--ink)}
+.wfig small{color:var(--mute);font-size:13px}
+#wchart{width:100%;height:190px;display:block;color:var(--mute)}
+footer{padding:26px 0 calc(30px + env(safe-area-inset-bottom,0px));color:var(--mute);font-size:13px;text-align:center}
+footer::before{content:"ᚠ ᚢ ᚦ ᚨ ᚱ ᚲ ᚷ ᚹ";display:block;font-family:var(--rune);color:var(--dim);letter-spacing:4px;margin-bottom:6px}
+dialog{border:2px solid var(--dim);border-radius:6px;padding:20px;background:linear-gradient(#211913,#140f0b);color:var(--ink);width:min(92vw,420px);box-shadow:0 0 0 4px #000,0 20px 60px rgba(0,0,0,.8)}
+dialog::backdrop{background:rgba(0,0,0,.75)}
+dialog h3{margin:0 0 12px;font:700 22px/1.1 var(--hd);color:var(--g2)}
+dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--g);color:#fff3e0;border:1px solid #000;padding:10px 16px;border-radius:4px;font:700 14px var(--hd);width:max-content;max-width:calc(100vw - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:90;box-shadow:0 6px 20px rgba(0,0,0,.6)}
+#toast.show{opacity:1}
+#quiz{position:fixed;inset:0;z-index:50;background:radial-gradient(90% 50% at 50% 0,#2e1b10 0,transparent 70%),var(--bg);color:var(--ink);overflow-y:auto;display:none}
+#quiz.on{display:block}
+.qin{max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top,0px)) 16px calc(22px + env(safe-area-inset-bottom,0px));min-height:100%;display:flex;flex-direction:column}
+.qtop{display:flex;align-items:center;gap:8px;margin-bottom:22px}
+.qtop button{background:transparent;border:0;color:var(--g2);font:700 15px var(--hd);min-height:44px;padding:0 8px}
+.qbar{flex:1;height:8px;background:#000;border:1px solid var(--dim);border-radius:4px;overflow:hidden}
+.qbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8e1f12,#d63c26);transition:width .3s}
+.qh{font:700 clamp(28px,7.5vw,36px)/1.1 var(--hd);margin:0 0 8px;color:var(--ink);text-shadow:0 2px 0 #000}
+.qp{color:var(--mute);margin:0 0 20px}
+.opts{display:grid;gap:10px}
+.opt{display:block;text-align:left;width:100%;padding:12px 16px 12px 44px;position:relative;border-radius:4px;border:1px solid var(--line);background:linear-gradient(#1f1812,#16110d);color:var(--ink);font:16px var(--bd);min-height:56px}
+.opt::before{content:"";position:absolute;left:14px;top:50%;width:16px;height:16px;margin-top:-8px;border:2px solid var(--dim);transform:rotate(45deg)}
+.opt b{display:block;font-weight:700}.opt small{display:block;color:var(--mute);font-size:14px}
+.opt[aria-pressed=true]{border-color:var(--g2);background:linear-gradient(#3a2414,#22160e)}
+.opt[aria-pressed=true]::before{background:var(--g);border-color:var(--g2)}
+#quiz label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute);margin-bottom:12px}
+.qgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.qnext{margin-top:auto;padding-top:20px}
+.res{border:1px solid var(--line);border-top:2px solid var(--dim);background:var(--card);padding:16px;margin-bottom:12px;border-radius:4px}
+.res small{color:var(--mute);font-size:13px}
+.res .big{font-size:56px;color:var(--g2);line-height:1;text-shadow:0 3px 0 #000}
+.res .mid{font:700 24px/1.1 var(--hd);color:var(--ink)}
+.ramp{display:flex;gap:6px;margin-top:12px}
+.ramp div{flex:1;text-align:center;padding:7px 2px;border:1px solid var(--line);border-radius:4px;font-size:13px;color:var(--mute);background:#120d0a}
+.ramp div b{display:block;font:700 16px/1.2 var(--hd);color:var(--ink)}
+.ramp div.now{background:linear-gradient(#d63c26,#8e1f12);border-color:#000;color:#fff3e0}
+.ramp div.now b{color:#fff3e0}
+.warn{border:1px solid var(--red);border-left-width:4px;color:#ffd9d0;background:rgba(255,90,69,.08);padding:12px 14px;font-size:15px;margin-bottom:12px;border-radius:4px}
+.warn b{color:var(--red)}
+.why{margin:4px 0 12px;padding-left:0;list-style:none;font-size:15px}
+.why li{padding-left:24px;position:relative;margin-bottom:4px}
+.why li::before{content:"ᛏ";font-family:var(--rune);position:absolute;left:4px;color:var(--g)}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-top:2px solid var(--iron);background:var(--card)}
+.pgrid div{padding:10px 10px;border-bottom:1px solid var(--line)}
+.pgrid div:nth-child(odd){border-right:1px solid var(--line)}
+.pgrid small{display:block;color:var(--mute);font-size:13px}
+.pgrid b{font:700 20px/1.15 var(--hd);color:var(--g2)}
+.pacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#myplan p{color:var(--mute);margin:0 0 14px}
+.auto{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px;border:1px solid var(--line);background:var(--card);border-radius:4px}
+.auto div{flex:1}
+.auto b{font-family:var(--hd)}
+.auto small{display:block;color:var(--mute);font-size:13px}
+.sw{appearance:none;width:54px;min-height:0;height:30px;padding:0;border:2px solid #000;border-radius:15px;background:#2a211a;position:relative;flex:none;cursor:pointer;box-shadow:0 0 0 1px var(--dim)}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--mute)}
+.sw:checked{background:var(--g)}.sw:checked::after{left:27px;background:#fff3e0}
+.alerts{margin-top:12px;padding:14px;border:1px solid var(--dim);border-radius:4px;background:linear-gradient(#1d150f,#140f0b)}
+.alerts b{font-family:var(--hd)}
+.alerts p{margin:0 0 10px!important}
+.alerts .pacts{margin-top:8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div class="top"><h1>Fasting tracker</h1><span id="sync">Loading…</span></div>
+  <div class="ringBox">
+   <svg viewBox="-14 -14 228 228" aria-hidden="true">
+    <defs><linearGradient id="blood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8452c"/><stop offset="1" stop-color="#8e1f12"/></linearGradient><path id="rp" d="M100,100 m-105,0 a105,105 0 1,1 210,0 a105,105 0 1,1 -210,0"/></defs>
+    <text id="runes"><textPath href="#rp">ᚠᚢᚦᚨᚱᚲ ᚷᚹᚺᚾᛁᛃ ᛇᛈᛉᛊᛏᛒ ᛖᛗᛚᛜᛞᛟ ᚠᚢᚦᚨᚱᚲ ᚷᚹᚺᚾᛁᛃ ᛇᛈᛉᛊᛏᛒ ᛖᛗᛚᛜᛞᛟ ᚠᚢᚦᚨᚱᚲ ᚷᚹᚺᚾ</textPath></text>
+    <circle cx="100" cy="100" r="96" fill="none" stroke="#000" stroke-width="2"/>
+    <circle cx="100" cy="100" r="88" fill="none" stroke="var(--track)" stroke-width="14"/>
+    <circle cx="100" cy="100" r="88" fill="none" stroke="#000" stroke-width="14" stroke-dasharray="1.5 12.3" opacity=".7"/>
+    <circle id="arc" cx="100" cy="100" r="88" fill="none" stroke="url(#blood)" stroke-width="14" stroke-linecap="butt" stroke-dasharray="0 999"/>
+    <g id="ticks"></g>
+   </svg>
+   <div class="ringIn">
+    <div id="state">Ready to fast</div>
+    <div id="clock">16:00:00</div>
+    <div id="sub">16 hour goal</div>
+    <div id="stageNow"></div>
+   </div>
+  </div>
+  <div class="times">
+   <button id="startBtn" type="button"><small>Started</small><b id="startTxt">Not yet</b></button>
+   <button id="goalBtn" type="button" disabled><small>Goal end</small><b id="goalTxt">—</b></button>
+  </div>
+  <button id="go" class="main" type="button">Start fasting</button>
+  <div class="plans" id="plans" role="group" aria-label="Fasting plan"></div>
+ </div>
+</header>
+
+<main class="wrap">
+ <section id="myplan"></section>
+ <section>
+  <div class="stats">
+   <div><b id="sStreak" class="acc">0</b><small>day streak</small></div>
+   <div><b id="sCount">0</b><small>fasts</small></div>
+   <div><b id="sAvg">0h</b><small>7-day avg</small></div>
+   <div><b id="sLong">0h</b><small>longest</small></div>
+  </div>
+ </section>
+
+ <section>
+  <h2>The trial of the body</h2>
+  <ul class="stages" id="stages"></ul>
+  <p class="note">Hours are approximate and vary from person to person. This is a tracker, not medical advice: check with a doctor before long fasts.</p>
+ </section>
+
+ <section>
+  <h2>Last 7 battles</h2>
+  <div class="week" id="week"></div>
+  <ul class="hist" id="hist"></ul>
+ </section>
+
+ <section>
+  <h2>Weight</h2>
+  <form class="wrow" id="wform">
+   <label>Weight today<input id="wIn" type="number" inputmode="decimal" step="0.1" min="20" max="400" placeholder="e.g. 82.4"></label>
+   <label style="flex:0 1 96px">Unit<select id="unit"><option value="kg">kg</option><option value="lb">lb</option></select></label>
+   <button class="btn" type="submit">Save</button>
+  </form>
+  <div class="wfig">
+   <div><b id="wNow">—</b><small>current</small></div>
+   <div><b id="wChange">—</b><small>since first log</small></div>
+   <div><b id="wLeft">—</b><small>to goal</small></div>
+  </div>
+  <svg id="wchart" role="img" aria-label="Weight over time"></svg>
+  <form class="wrow" id="gform" style="margin-top:12px">
+   <label>Goal weight<input id="gIn" type="number" inputmode="decimal" step="0.1" min="20" max="400" placeholder="e.g. 75"></label>
+   <button class="btn ghost" type="submit">Set goal</button>
+  </form>
+  <ul class="hist" id="wlist"></ul>
+ </section>
+ <section>
+  <h2>Backup</h2>
+  <p class="note" style="font-size:14px;margin:0 0 12px">Your fasts, weights and plan are saved only on this phone. Export a backup now and then (keep it in your Google Drive or email it to yourself), and import it on a new phone to move everything over.</p>
+  <div class="pacts"><button class="btn" type="button" id="bkOut">Export backup</button><label class="btn ghost" for="bkIn">Import backup</label><input id="bkIn" type="file" accept=".json,application/json" hidden></div>
+ </section>
+ <footer>Forged at home. Stored only on this device.</footer>
+</main>
+
+<dialog id="dlg">
+ <form method="dialog" id="dform">
+  <h3 id="dTitle">Edit</h3>
+  <div id="dBody"></div>
+  <div class="acts" id="dActs"></div>
+ </form>
+</dialog>
+<div id="toast" role="status"></div>
+<div id="quiz" role="dialog" aria-modal="true" aria-label="Personal plan questionnaire">
+ <div class="qin">
+  <div class="qtop"><button id="qback" type="button">‹ Back</button><div class="qbar"><i id="qbar"></i></div><button id="qclose" type="button">Later</button></div>
+  <div id="qbody"></div>
+  <div class="qnext"><button id="qnext" class="main" type="button">Continue</button></div>
+ </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const H=3600e3;
+const PLANS=[{h:12,n:'12:12'},{h:13,n:'13:11'},{h:14,n:'14:10'},{h:16,n:'16:8'},{h:18,n:'18:6'},{h:20,n:'20:4'},{h:23,n:'OMAD'},{h:36,n:'36h'}];
+const STAGES=[
+ {h:0,t:'Digesting',p:'Blood sugar rises as your last meal is absorbed.'},
+ {h:4,t:'Blood sugar falling',p:'Insulin drops and your body starts drawing on stored energy.'},
+ {h:8,t:'Glycogen use',p:'Your liver releases stored glycogen to keep blood sugar steady.'},
+ {h:12,t:'Fat burning',p:'Glycogen runs low and your body turns more to fat for fuel.'},
+ {h:18,t:'Ketosis',p:'Ketone levels climb as fat becomes a main energy source.'},
+ {h:24,t:'Autophagy',p:'Cell clean-up processes ramp up (studied mostly in animals).'},
+ {h:36,t:'Deep fast',p:'Ketones are high. Drink water and electrolytes, and stop if you feel unwell.'}];
+const STANDALONE=!/claude/i.test(location.hostname)&&location.protocol!=='file:';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let S={plan:16,active:null,goal:null,unit:'kg'};
+let fasts=[]; // {id,start,end,goalH}
+let weights=[]; // {id:'YYYY-MM-DD',kg}
+let db=null;
+
+/* ---------- storage: Claude db, local fallback ---------- */
+const LS='fastapp.v1';
+const lsLoad=()=>{try{return JSON.parse(localStorage.getItem(LS))||null}catch(e){return null}};
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({S,fasts,weights}))}catch(e){}};
+const setSync=t=>$('sync').textContent=t;
+
+async function saveSettings(){lsSave();if(db)try{await db.doc('settings/main').set({...S})}catch(e){toast('Could not save to your account')}}
+async function saveFast(f){lsSave();if(db)try{await db.doc('fasts/'+f.id).set(f)}catch(e){toast('Could not save fast')}}
+async function delFast(id){lsSave();if(db)try{await db.doc('fasts/'+id).delete()}catch(e){}}
+async function saveWeight(w){lsSave();if(db)try{await db.doc('weights/'+w.id).set(w)}catch(e){toast('Could not save weight')}}
+async function delWeight(id){lsSave();if(db)try{await db.doc('weights/'+id).delete()}catch(e){}}
+
+/* ---------- helpers ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const hms=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1e3);return pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60)};
+const hrs=ms=>{const h=ms/H;return h>=10?Math.round(h)+'h':(Math.round(h*10)/10)+'h'};
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fmtT=t=>new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+const fmtDT=t=>{const d=new Date(t),today=dayKey(Date.now()),y=dayKey(Date.now()-864e5),k=dayKey(t);
+ return (k===today?'Today':k===y?'Yesterday':d.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'}))+', '+fmtT(t)};
+const toLocalInput=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const fromLocalInput=v=>{const [a,b]=v.split('T');const [y,m,d]=a.split('-').map(Number);const [hh,mm]=b.split(':').map(Number);return new Date(y,m-1,d,hh,mm).getTime()};
+const KG=2.20462;
+const show=kg=>S.unit==='lb'?Math.round(kg*KG*10)/10:Math.round(kg*10)/10;
+const toKg=v=>S.unit==='lb'?v/KG:v;
+let tt;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2200)}
+
+/* ---------- dialog ---------- */
+function ask(title,body,acts){return new Promise(res=>{
+ $('dTitle').textContent=title;$('dBody').innerHTML=body;
+ $('dActs').innerHTML=acts.map((a,i)=>`<button class="btn ${a.ghost?'ghost':''}" value="${i}">${esc(a.t)}</button>`).join('');
+ const d=$('dlg');d.onclose=()=>res(d.returnValue===''?-1:+d.returnValue);d.returnValue='';d.showModal()})}
+
+/* ---------- ring ---------- */
+const C=2*Math.PI*88;
+function drawTicks(goalH){
+ $('ticks').innerHTML=STAGES.filter(s=>s.h>0&&s.h<goalH).map(s=>{const a=s.h/goalH*2*Math.PI;
+  return `<circle cx="${100+88*Math.cos(a)}" cy="${100+88*Math.sin(a)}" r="3.2" fill="#e0a845" stroke="#000" stroke-width="1.5"/>`}).join('')}
+function stageAt(h){let i=0;STAGES.forEach((s,j)=>{if(h>=s.h)i=j});return i}
+
+/* ---------- render ---------- */
+function renderPlans(){
+ $('plans').innerHTML=PLANS.map(p=>`<button type="button" data-h="${p.h}" aria-pressed="${(S.active?S.active.goalH:S.plan)===p.h}">${p.n}${p.n.includes(':')?'':''}</button>`).join('')}
+
+/* ---------- automatic schedule ---------- */
+const autoOn=()=>!!(S.profile&&S.auto!==false);
+function planHAt(t){const p=S.profile;return recommend(p).ramp[Math.min(3,Math.max(0,Math.floor((t-p.at)/(7*864e5))))]}
+function sched(from,to){
+ const p=S.profile,out=[];if(!p)return out;const d=new Date(from-2*864e5);d.setHours(0,0,0,0);
+ while(d.getTime()<=to){const mid=d.getTime(),h=planHAt(mid+12*H),w=windowFor(p,h),start=mid+w.e*60e3;
+  if(start>=p.at)out.push({id:String(start),start,end:start+h*H,goalH:h,auto:true});d.setDate(d.getDate()+1)}
+ return out}
+const hasRec=id=>fasts.some(f=>f.id===id);
+function autoCur(now){return sched(now-2*864e5,now).find(f=>f.start<=now&&now<f.end&&!hasRec(f.id))}
+function autoNext(now){return sched(now,now+3*864e5).find(f=>f.start>now)}
+let autoReady=false,lastLog=0;
+function autoLog(){
+ if(!autoOn()||!autoReady)return;const now=Date.now();if(now-lastLog<30e3)return;lastLog=now;
+ const from=Math.max(S.profile.at,now-14*864e5);let n=0;
+ sched(from,now).filter(f=>f.end<=now&&!hasRec(f.id)).forEach(f=>{fasts.push(f);saveFast(f);n++});
+ if(n){fasts.sort((a,b)=>b.end-a.end);renderStats();renderWeek()}}
+
+function tick(){
+ const now=Date.now();autoLog();
+ const auto=autoOn()&&!S.active,a=S.active||(auto?autoCur(now):null);
+ const goalH=a?a.goalH:auto?planHAt(now):S.plan;
+ $('plans').hidden=auto;$('startBtn').disabled=auto;
+ if(a){
+  const el=now-a.start,goal=goalH*H,frac=Math.min(1,el/goal);
+  $('arc').setAttribute('stroke-dasharray',`${frac*C} ${C}`);$('arc').style.opacity=1;
+  const over=el>=goal;
+  $('state').textContent=over?'Victory!':(auto?'In battle · ':'Fasting · ')+Math.floor(frac*100)+'%';
+  $('clock').textContent=hms(el);
+  $('sub').textContent=over?'+'+hms(el-goal)+' extra':hms(goal-el)+' to go';
+  const si=stageAt(el/H);$('stageNow').textContent=STAGES[si].t;
+  $('startTxt').textContent=fmtDT(a.start);$('goalTxt').textContent=fmtDT(a.start+goal);
+  $('goalBtn').disabled=auto;
+  $('go').disabled=false;$('go').textContent=auto?'Retreat: I ate early':'End fast';$('go').classList.add('end');
+  markStages(el/H);
+ }else if(auto){
+  const nx=autoNext(now);
+  $('arc').setAttribute('stroke-dasharray',`0 ${C}`);$('arc').style.opacity=0;
+  $('state').textContent='Eating window';
+  $('clock').textContent=nx?hms(nx.start-now):'--:--:--';
+  $('sub').textContent=nx?'until your fast starts':'';
+  $('stageNow').textContent=nx?'Last meal by '+fmtT(nx.start):'';
+  $('startTxt').textContent=nx?fmtDT(nx.start):'—';$('goalTxt').textContent=nx?fmtDT(nx.end):'—';
+  $('goalBtn').disabled=true;
+  $('go').disabled=true;$('go').textContent=nx?'Fast starts on its own at '+fmtT(nx.start):'Automatic';$('go').classList.remove('end');
+  markStages(-1);
+ }else{
+  $('arc').setAttribute('stroke-dasharray',`0 ${C}`);$('arc').style.opacity=0;
+  const last=fasts[0];
+  $('state').textContent=last?'Eating window':'Ready to fast';
+  $('clock').textContent=last?hms(now-last.end):pad(goalH)+':00:00';
+  $('sub').textContent=last?'since your last fast':goalH+' hour goal';
+  $('stageNow').textContent=S.profile?'Eat '+windowFor(S.profile,goalH).txt:'';
+  $('startTxt').textContent='Not yet';$('goalTxt').textContent='In '+goalH+'h';
+  $('goalBtn').disabled=true;
+  $('go').disabled=false;$('go').textContent='Start '+goalH+'h fast';$('go').classList.remove('end');
+  markStages(-1);
+ }
+}
+let lastMark=null;
+function markStages(h){
+ const si=h<0?-1:stageAt(h);if(si===lastMark)return;lastMark=si;
+ $('stages').innerHTML=STAGES.map((s,i)=>`<li class="${i===si?'on':i<si?'done':''}"><span class="h">${s.h}h</span><div><strong>${s.t}</strong><p>${s.p}</p></div></li>`).join('')}
+
+function renderStats(){
+ $('sCount').textContent=fasts.length;
+ $('sLong').textContent=fasts.length?hrs(Math.max(...fasts.map(f=>f.end-f.start))):'0h';
+ const wk=fasts.filter(f=>f.end>Date.now()-7*864e5);
+ $('sAvg').textContent=wk.length?hrs(wk.reduce((s,f)=>s+f.end-f.start,0)/wk.length):'0h';
+ // streak: consecutive days (ending today or yesterday) with a completed fast meeting its goal
+ const hit=new Set(fasts.filter(f=>f.end-f.start>=f.goalH*H*0.999).map(f=>dayKey(f.end)));
+ let d=new Date();d.setHours(12,0,0,0);
+ if(!hit.has(dayKey(d)))d.setDate(d.getDate()-1);
+ let n=0;while(hit.has(dayKey(d))){n++;d.setDate(d.getDate()-1)}
+ $('sStreak').textContent=n;
+}
+
+function renderWeek(){
+ const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-i);days.push(d)}
+ const best=days.map(d=>{const k=dayKey(d);const fs=fasts.filter(f=>dayKey(f.end)===k);
+  const ms=fs.length?Math.max(...fs.map(f=>f.end-f.start)):0;const g=fs.length&&fs.some(f=>f.end-f.start>=f.goalH*H*0.999);return{d,ms,g}});
+ const max=Math.max(24*H,...best.map(b=>b.ms));
+ $('week').innerHTML=best.map(b=>`<div><span class="v">${b.ms?hrs(b.ms):''}</span><i class="${b.g?'hit':''}" style="height:${b.ms?Math.max(4,b.ms/max*100):0}%"></i><span>${b.d.toLocaleDateString([], {weekday:'narrow'})}</span></div>`).join('');
+ const list=fasts.slice(0,10);
+ $('hist').innerHTML=list.length?list.map(f=>{const ok=f.end-f.start>=f.goalH*H*0.999;
+  return `<li><div class="d"><b>${esc(fmtDT(f.start))}</b><small>to ${esc(fmtDT(f.end))} · goal ${f.goalH}h</small></div><span class="dur ${ok?'ok':''}">${hrs(f.end-f.start)}${ok?' ✓':''}</span><button class="x" data-del="${esc(f.id)}" aria-label="Delete fast">×</button></li>`}).join(''):'<li class="empty">No finished fasts yet. Start your first one above.</li>';
+}
+
+function renderWeight(){
+ $('unit').value=S.unit;
+ const ws=[...weights].sort((a,b)=>a.id<b.id?-1:1);
+ const u=S.unit;
+ $('gIn').placeholder=S.goal?String(show(S.goal)):'e.g. '+(u==='lb'?165:75);
+ if(ws.length){
+  const cur=ws[ws.length-1].kg,first=ws[0].kg,ch=show(cur)-show(first);
+  $('wNow').textContent=show(cur)+' '+u;
+  $('wChange').textContent=(ch>0?'+':'')+(Math.round(ch*10)/10)+' '+u;
+  $('wLeft').textContent=S.goal?Math.max(0,Math.round((show(cur)-show(S.goal))*10)/10)+' '+u:'Set a goal';
+ }else{$('wNow').textContent='—';$('wChange').textContent='—';$('wLeft').textContent=S.goal?show(S.goal)+' '+u+' goal':'—'}
+ $('wlist').innerHTML=[...ws].reverse().slice(0,8).map(w=>{const [y,m,d]=w.id.split('-').map(Number);
+  return `<li><div class="d"><b>${new Date(y,m-1,d).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})}</b></div><span class="dur">${show(w.kg)} ${u}</span><button class="x" data-wdel="${esc(w.id)}" aria-label="Delete weight">×</button></li>`}).join('');
+ drawChart();
+}
+
+function drawChart(){
+ const svg=$('wchart'),W=svg.clientWidth||600,Hh=190,pl=40,pr=12,pt=14,pb=26;
+ const ws=[...weights].sort((a,b)=>a.id<b.id?-1:1);
+ const cs=getComputedStyle(document.body);
+ if(ws.length<2){svg.innerHTML=`<text x="${W/2}" y="${Hh/2}" text-anchor="middle" fill="currentColor" opacity=".55" font-size="14">${ws.length?'Log another day to see your trend':'Your weight trend will show here'}</text>`;svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);return}
+ const t=ws.map(w=>{const [y,m,d]=w.id.split('-').map(Number);return new Date(y,m-1,d).getTime()});
+ const v=ws.map(w=>show(w.kg));const g=S.goal?show(S.goal):null;
+ let lo=Math.min(...v,g??Infinity),hi=Math.max(...v,g??-Infinity);const padv=Math.max(1,(hi-lo)*.15);lo-=padv;hi+=padv;
+ const x=i=>pl+(t[i]-t[0])/((t[t.length-1]-t[0])||1)*(W-pl-pr);
+ const y=val=>pt+(hi-val)/(hi-lo)*(Hh-pt-pb);
+ const pts=v.map((val,i)=>`${x(i).toFixed(1)},${y(val).toFixed(1)}`).join(' ');
+ const ticks=[hi-padv,(hi+lo)/2,lo+padv].map(val=>`<text x="${pl-6}" y="${y(val)+4}" text-anchor="end" font-size="13" fill="currentColor" opacity=".55">${Math.round(val)}</text><line x1="${pl}" x2="${W-pr}" y1="${y(val)}" y2="${y(val)}" stroke="currentColor" opacity=".08"/>`).join('');
+ const goal=g!=null?`<line x1="${pl}" x2="${W-pr}" y1="${y(g)}" y2="${y(g)}" stroke="#c8321f" stroke-dasharray="5 5"/><text x="${W-pr}" y="${y(g)-6}" text-anchor="end" font-size="13" fill="#e8452c">goal ${g}</text>`:'';
+ const fd=d=>new Date(d).toLocaleDateString([], {month:'short',day:'numeric'});
+ svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);
+ svg.innerHTML=ticks+goal+`<polyline points="${pts}" fill="none" stroke="#e0a845" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`+
+  v.map((val,i)=>`<circle cx="${x(i)}" cy="${y(val)}" r="4" fill="var(--card)" stroke="#e0a845" stroke-width="2.5"/>`).join('')+
+  `<text x="${pl}" y="${Hh-6}" font-size="13" fill="currentColor" opacity=".55">${fd(t[0])}</text><text x="${W-pr}" y="${Hh-6}" text-anchor="end" font-size="13" fill="currentColor" opacity=".55">${fd(t[t.length-1])}</text>`;
+}
+
+function renderAll(){fasts.sort((a,b)=>b.end-a.end);renderPlans();drawTicks(S.active?S.active.goalH:S.plan);lastMark=null;tick();renderPlan();renderStats();renderWeek();renderWeight()}
+
+/* ---------- actions ---------- */
+$('plans').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const h=+b.dataset.h;
+ if(S.active){S.active={...S.active,goalH:h}}S.plan=h;saveSettings();renderAll()});
+
+$('go').addEventListener('click',async()=>{
+ const now0=Date.now(),cur=!S.active&&autoOn()?autoCur(now0):null;
+ if(!S.active&&!cur){if(autoOn())return;S.active={start:now0,goalH:S.plan};await saveSettings();renderAll();toast('The fast begins. Hold the line, warrior.');return}
+ const A0=S.active||cur,el=now0-A0.start;
+ const r=await ask('End your fast?',`<p>You fasted <b>${hms(el)}</b> of your ${A0.goalH} hour goal.${cur?' No problem: your next fast still starts on its own.':''}</p><label style="font-size:13px;color:var(--mute)">End time<input id="endIn" type="datetime-local" value="${toLocalInput(Date.now())}"></label>`,
+  [{t:'Keep going',ghost:1},{t:'End fast'}]);
+ if(r!==1)return;
+ const v=$('endIn').value;let end=v?fromLocalInput(v):Date.now();
+ if(end<=A0.start)end=Date.now();if(end>Date.now())end=Date.now();
+ const f={id:String(A0.start),start:A0.start,end,goalH:A0.goalH,...(cur?{auto:true}:{})};
+ fasts=fasts.filter(x=>x.id!==f.id);fasts.unshift(f);S.active=null;
+ await saveFast(f);await saveSettings();renderAll();
+ toast(f.end-f.start>=f.goalH*H?'Victory! Odin would be proud.':'Fast saved');
+});
+
+$('startBtn').addEventListener('click',async()=>{
+ const now=Date.now();
+ const r=await ask(S.active?'Change start time':'Start a fast earlier',`<p style="margin-top:0">${S.active?'When did you stop eating?':'Already stopped eating? Pick when, and the timer starts from there.'}</p><input id="stIn" type="datetime-local" value="${toLocalInput(S.active?S.active.start:now)}">`,
+  [{t:'Cancel',ghost:1},{t:'Save'}]);
+ if(r!==1)return;const v=$('stIn').value;if(!v)return;let st=fromLocalInput(v);if(st>now)st=now;
+ S.active={start:st,goalH:S.active?S.active.goalH:S.plan};await saveSettings();renderAll();
+});
+$('goalBtn').addEventListener('click',()=>{$('plans').scrollIntoView({behavior:'smooth',block:'center'});toast('Pick a plan below to change your goal')});
+
+$('hist').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;
+ const r=await ask('Delete this fast?','<p>It will be removed from your history and stats.</p>',[{t:'Cancel',ghost:1},{t:'Delete'}]);
+ if(r!==1)return;const id=b.dataset.del;fasts=fasts.filter(f=>f.id!==id);await delFast(id);renderAll()});
+$('wlist').addEventListener('click',async e=>{const b=e.target.closest('[data-wdel]');if(!b)return;const id=b.dataset.wdel;
+ weights=weights.filter(w=>w.id!==id);await delWeight(id);renderAll()});
+
+$('wform').addEventListener('submit',async e=>{e.preventDefault();const v=parseFloat($('wIn').value);if(!(v>0))return toast('Enter your weight');
+ const w={id:dayKey(Date.now()),kg:Math.round(toKg(v)*100)/100};weights=weights.filter(x=>x.id!==w.id).concat(w);
+ $('wIn').value='';await saveWeight(w);renderAll();toast('Weight saved for today')});
+$('gform').addEventListener('submit',async e=>{e.preventDefault();const v=parseFloat($('gIn').value);if(!(v>0))return;
+ S.goal=Math.round(toKg(v)*100)/100;$('gIn').value='';await saveSettings();renderAll();toast('Goal set')});
+$('unit').addEventListener('change',()=>{S.unit=$('unit').value;saveSettings();renderAll()});
+
+const ro=new ResizeObserver(()=>drawChart());ro.observe($('wchart'));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+setInterval(tick,1000);
+
+/* ---------- personal plan ---------- */
+const planName=h=>(PLANS.find(p=>p.h===h)||{n:h+':'+(24-h)}).n;
+const fmtMin=m=>{m=((Math.round(m)%1440)+1440)%1440;return fmtT(new Date(2000,0,1,Math.floor(m/60),m%60).getTime())};
+const toMin=t=>{const [h,m]=(t||'0:0').split(':').map(Number);return h*60+m};
+function windowFor(p,h){
+ const eat=(24-h)*60,wake=toMin(p.wake);let bed=toMin(p.bed);if(bed<=wake)bed+=1440;
+ const r30=x=>Math.round(x/30)*30;let s;
+ if(p.pref==='d')s=r30(wake+60);
+ else if(p.pref==='m')s=r30((wake+60+bed-180)/2-eat/2);
+ else s=r30(bed-180-eat);
+ return{s,e:s+eat,txt:fmtMin(s)+' – '+fmtMin(s+eat)}}
+function body(p){
+ const lb=p.unit==='lb';const kg=lb?p.w/KG:+p.w,gkg=lb?p.gw/KG:+p.gw;
+ const cm=lb?((+p.ft||0)*12+(+p.inch||0))*2.54:+p.cm;return{kg,gkg,cm,bmi:kg/((cm/100)**2)}}
+function recommend(p){
+ const b=body(p),hs=p.health||[],age=+p.age,act=+p.act||1.2;
+ const stop=age<18||hs.includes('preg')||hs.includes('ed')||b.bmi<18.5;
+ const caution=!stop&&(hs.includes('diab')||hs.includes('meds')||hs.includes('heart')||age>=65);
+ const why=[];let ramp,top=16;
+ if(stop){ramp=[12,12,12,12];why.push('A gentle 12-hour overnight fast keeps you safe while still giving your days some structure.')}
+ else if(caution){ramp=[12,13,13,13];why.push('Because of your health answers, your plan stays at 13 hours or less until a doctor says longer is fine.')}
+ else{
+  const loss=p.goal==='lose'||p.goal==='habits';
+  if(p.exp==='reg'&&loss&&b.bmi>=25&&act<1.7){top=18;why.push('You already fast regularly, so 18:6 gives you a stronger push toward your goal.')}
+  if(act>=1.725)why.push('You train hard, so your plan tops out at 16:8 to keep fuel for your workouts.');
+  if(p.exp==='new'){ramp=p.hunger==='hard'?[12,13,14,16]:[13,14,16,16];why.push('You are new to fasting, so you build up over a few weeks instead of jumping in.')}
+  else if(p.exp==='some'){ramp=p.hunger==='hard'?[13,14,16,16]:[14,16,16,top];why.push('You have fasted a little before, so you start one step below 16:8 and get there quickly.')}
+  else{ramp=[16,16,top,top];why.push('You already fast regularly, so you start straight at 16:8.')}
+  if(p.hunger==='hard')why.push('Mornings are tough for you, so each step up is small.');
+  if(!loss)why.push('16:8 is plenty for energy and keeping your weight steady.');
+  ramp=ramp.map(h=>Math.min(h,top));
+ }
+ why.push({b:'Skipping breakfast fits your mornings: your window sits in the afternoon and evening.',d:'You eat breakfast and lunch, and your fast starts in the early evening.',m:'Your window sits in the middle of your day, between your morning and your bedtime.'}[p.pref]||'');
+ const base=10*b.kg+6.25*b.cm-5*age+(p.sex==='m'?5:p.sex==='f'?-161:-78);
+ const tdee=base*act,maint=p.goal==='maintain';
+ const kcal=Math.round(Math.max(maint?0:(p.sex==='m'?1500:1200),tdee-(maint?0:500))/10)*10;
+ const perWk=b.bmi>=30?0.7:0.5,toLose=Math.max(0,b.kg-b.gkg);
+ const weeks=maint?0:Math.ceil(toLose/perWk);
+ const protein=Math.round(1.4*(b.gkg>0?Math.min(b.kg,b.gkg):b.kg)/5)*5;
+ return{ramp,stop,caution,why:why.filter(Boolean),kcal,tdee:Math.round(tdee/10)*10,weeks,protein,bmi:b.bmi,toLose}}
+const weekOf=p=>Math.min(3,Math.max(0,Math.floor((Date.now()-p.at)/(7*864e5))));
+const goalDate=w=>new Date(Date.now()+w*7*864e5).toLocaleDateString([], {month:'short',year:'numeric'});
+const warnHTML=r=>r.stop?'<div class="warn"><b>Please check with a doctor first.</b> From your answers, fasting longer than 12 hours is not a good idea for you without medical advice. Your plan is a gentle 12-hour overnight fast, mostly while you sleep.</div>'
+ :r.caution?'<div class="warn"><b>Talk to your doctor before you start.</b> Your health answers mean fasting could affect your blood sugar, blood pressure or medicine, so your plan starts gently.</div>':'';
+
+function renderPlan(){
+ const el=$('myplan'),p=S.profile;
+ if(!p){el.innerHTML='<h2>Forge your war plan</h2><p>Answer a few questions about your body, habits and health, and get a plan made for you.</p><button class="btn" type="button" data-q="1">Take the 2-minute quiz</button>';return}
+ const r=recommend(p),wk=weekOf(p),h=r.ramp[wk],w=windowFor(p,h);
+ el.innerHTML=`<h2>War plan · week ${wk+1}</h2>${warnHTML(r)}
+ <div class="pgrid"><div><small>This week</small><b>${planName(h)}</b></div><div><small>Eating window</small><b>${esc(w.txt)}</b></div>
+ <div><small>Daily calories</small><b>about ${r.kcal.toLocaleString()}</b></div><div><small>Goal weight by</small><b>${r.weeks?'about '+goalDate(r.weeks):'Now'}</b></div></div>
+ <div class="ramp">${r.ramp.map((x,i)=>`<div class="${i===wk?'now':''}"><b>${planName(x)}</b>Week ${i+1}${i===3?'+':''}</div>`).join('')}</div>
+ <div class="auto"><div><b>Automatic schedule</b><small>${autoOn()?'Fasts start and end on their own, following your plan each week. No excuses.':'Off: you start and end each fast yourself.'}</small></div><input type="checkbox" class="sw" id="autoSw" aria-label="Automatic schedule" ${autoOn()?'checked':''}></div>
+ ${autoOn()?alertsHTML():''}
+ <div class="pacts">${!autoOn()&&!S.active&&S.plan!==h?`<button class="btn" type="button" data-use="${h}">Use this week's ${planName(h)}</button>`:''}<button class="btn ghost" type="button" data-q="1">Retake quiz</button></div>`}
+
+/* ---------- phone alerts ---------- */
+const icsT=t=>{const d=new Date(t);return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00'};
+const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){return''}})();
+function gcal(title,t,details){
+ const q=new URLSearchParams({action:'TEMPLATE',text:title,dates:icsT(t)+'/'+icsT(t+15*60e3),details,recur:'RRULE:FREQ=DAILY'});if(TZ)q.set('ctz',TZ);
+ return 'https://calendar.google.com/calendar/render?'+q.toString()}
+function alertsHTML(){
+ const nx=autoCur(Date.now())||autoNext(Date.now());if(!nx)return'';
+ const eatTo=nx.start+24*H;
+ return `<div class="alerts"><b>Phone alerts</b><p>Put your fasting schedule in your phone calendar. It alerts you when each fast starts and ends, even with this app closed.</p>
+ <div class="pacts"><button class="btn" type="button" data-ics="1">Add 8 weeks of alerts to my phone calendar</button></div>
+ <p class="note" style="margin-top:10px!important">Includes every weekly step of your plan. When it asks which calendar, choose <b>My calendar</b> (on the phone). Retake the quiz? Delete the old events and add the new file.</p>
+ <details style="margin-top:8px"><summary class="note" style="cursor:pointer">Use Google Calendar instead</summary>
+ <div class="pacts"><a class="btn ghost" href="${esc(gcal('Fast starts ('+planName(nx.goalH)+')',nx.start,'Last meal done. Water, black coffee and plain tea are fine.'))}" target="_blank" rel="noopener">Daily fast start</a>
+ <a class="btn ghost" href="${esc(gcal('Fast ends: time to eat',nx.end,'Your eating window is open for '+(24-nx.goalH)+' hours.'))}" target="_blank" rel="noopener">Daily fast end</a></div>
+ <p class="note">Set the notification to "At time of event" before saving. These follow this week's ${planName(nx.goalH)} only.</p></details></div>`}
+async function saveIcs(){
+ const now=Date.now(),list=sched(now-864e5,now+56*864e5).filter(f=>f.end>now);
+ const ev=(uid,t,sum,desc)=>['BEGIN:VEVENT','UID:'+uid+'@fasting-tracker','DTSTAMP:'+icsT(now),'DTSTART:'+icsT(t),'DTEND:'+icsT(t+15*60e3),'SUMMARY:'+sum,'DESCRIPTION:'+desc,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+sum,'TRIGGER:PT0M','END:VALARM','END:VEVENT'].join('\r\n');
+ const body=list.flatMap(f=>[ev('s'+f.start,f.start,'Fast starts ('+planName(f.goalH)+')','Last meal done. Water\\, black coffee and plain tea are fine.'),ev('e'+f.start,f.end,'Fast ends: time to eat','Eating window open for '+(24-f.goalH)+' hours.')]);
+ const data=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Fasting tracker//EN','CALSCALE:GREGORIAN',...body,'END:VCALENDAR'].join('\r\n');
+ if(await saveFile('fasting-schedule.ics',data,'text/calendar'))ask('Calendar file saved','<p style="margin-top:0">Now add it to your phone calendar:</p><ol style="padding-left:20px;margin:0"><li>Open the notification or your <b>Downloads</b>, and tap <b>fasting-schedule.ics</b>.</li><li>Choose <b>Calendar</b> (Samsung Calendar) to open it.</li><li>When it asks where to save, pick <b>My calendar</b> (the one stored on the phone), not a Google or work account.</li><li>Tap <b>Save</b>.</li></ol>',[{t:'Got it'}])}
+async function saveFile(filename,data,type){
+ try{
+  if(!STANDALONE&&window.claude&&window.claude.use){const dl=await window.claude.use('downloads');if(!dl){toast('Saving files is not available here');return false}await dl.save({filename,data});return true}
+  const u=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true
+ }catch(e){toast('File was not saved');return false}}
+$('bkOut').addEventListener('click',async()=>{
+ const data=JSON.stringify({app:'fasting-tracker',v:1,saved:Date.now(),S,fasts,weights},null,1);
+ if(await saveFile('fasting-backup-'+dayKey(Date.now())+'.json',data,'application/json'))toast('Backup saved to your Downloads')});
+$('bkIn').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ let d;try{d=JSON.parse(await f.text())}catch(x){return toast('That file is not a backup')}
+ if(!d||d.app!=='fasting-tracker'||!Array.isArray(d.fasts))return toast('That file is not a backup');
+ const r=await ask('Import this backup?',`<p>It has ${d.fasts.length} fasts and ${(d.weights||[]).length} weights, saved ${esc(new Date(d.saved).toLocaleDateString())}. It replaces what is on this phone now.</p>`,[{t:'Cancel',ghost:1},{t:'Import'}]);
+ if(r!==1)return;
+ S={...S,...d.S};fasts=d.fasts;weights=d.weights||[];
+ if(db){await saveSettings();for(const x of fasts)await saveFast(x);for(const w of weights)await saveWeight(w)}else lsSave();
+ renderAll();toast('Backup imported')});
+
+$('myplan').addEventListener('change',e=>{if(e.target.id==='autoSw'){S.auto=e.target.checked;if(S.auto)lastLog=0;saveSettings();renderAll();toast(S.auto?'Automatic schedule on':'Automatic schedule off')}});
+$('myplan').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.ics)saveIcs();
+ if(b.dataset.q)openQuiz();
+ if(b.dataset.use){S.plan=+b.dataset.use;saveSettings();renderAll();toast('Plan set to '+planName(S.plan))}});
+
+/* ---------- questionnaire ---------- */
+const Q=[
+ {id:'goal',t:'What is your main goal?',p:'This shapes how hard your plan pushes.',type:'one',o:[['lose','Lose weight'],['habits','Lose weight and build better habits'],['energy','More energy and focus'],['maintain','Keep my weight steady']]},
+ {id:'sex',t:'What is your sex?',p:'Used only to estimate how many calories your body burns.',type:'one',o:[['m','Male'],['f','Female'],['x','Prefer not to say']]},
+ {id:'body',t:'About your body',p:'Your weight and goal set your calorie target and timeline.',type:'body'},
+ {id:'act',t:'How active are you?',type:'one',o:[['1.2','Mostly sitting','Desk job, little exercise'],['1.375','Lightly active','Walks, exercise 1–3 days a week'],['1.55','Active','Exercise 3–5 days a week'],['1.725','Very active','Hard training or a physical job']]},
+ {id:'exp',t:'Have you fasted before?',type:'one',o:[['new','Never','This is my first time'],['some','A few times','I have tried skipping meals or short fasts'],['reg','Regularly','I already fast 16 hours or more']]},
+ {id:'hunger',t:'How do you feel when you skip breakfast?',type:'one',o:[['easy','Fine','I am rarely hungry in the morning'],['ok','A bit hungry','But I can manage'],['hard','Very hungry','Cranky, shaky or low on energy']]},
+ {id:'sched',t:'Your daily rhythm',p:'Your eating window is placed around your day.',type:'sched'},
+ {id:'health',t:'Does any of this apply to you?',p:'Fasting is not safe for everyone. Your answers stay private in your account.',type:'many',o:[['preg','Pregnant or breastfeeding'],['diab','Diabetes, or medicine for blood sugar'],['ed','Past or current eating disorder'],['meds','Medicine that must be taken with food'],['heart','Heart condition or low blood pressure'],['none','None of these']]},
+ {id:'result',type:'result'}];
+let A={},qi=0,qOpen=false,asked=false;
+const fresh=()=>({unit:S.unit||'kg',health:[],wake:'07:00',bed:'23:00'});
+function openQuiz(keep){
+ if(!keep){qi=0;A=S.profile?JSON.parse(JSON.stringify(S.profile)):fresh();delete A.at}
+ qOpen=asked=true;$('quiz').classList.add('on');document.body.style.overflow='hidden';drawQ()}
+function closeQuiz(){qOpen=false;$('quiz').classList.remove('on');document.body.style.overflow=''}
+const opt=(k,v,t,s,m)=>`<button type="button" class="opt" data-k="${k}" data-v="${v}"${m?' data-m="1"':''} aria-pressed="${m?(A[k]||[]).includes(v):A[k]===v}"><b>${t}</b>${s?`<small>${s}</small>`:''}</button>`;
+const inp=(a,label,type,extra)=>`<label>${label}<input id="q-${a}" data-a="${a}" type="${type}" ${extra||''} value="${esc(A[a]??'')}"></label>`;
+function valid(){const q=Q[qi];
+ if(q.type==='one')return A[q.id]!=null;
+ if(q.type==='many')return(A.health||[]).length>0;
+ if(q.type==='body'){const h=A.unit==='lb'?+A.ft>=3:+A.cm>=100;return +A.age>=10&&+A.age<=100&&h&&+A.w>20&&+A.gw>20}
+ if(q.type==='sched')return!!(A.wake&&A.bed&&A.pref);return true}
+function drawQ(){
+ const q=Q[qi];let h='';
+ $('qbar').style.width=(qi/(Q.length-1)*100)+'%';$('qback').style.visibility=qi?'visible':'hidden';
+ if(q.type==='result')h=resultHTML();
+ else{
+  h=`<h2 class="qh">${q.t}</h2>${q.p?`<p class="qp">${q.p}</p>`:''}`;
+  if(q.type==='one')h+=`<div class="opts">${q.o.map(o=>opt(q.id,o[0],o[1],o[2])).join('')}</div>`;
+  if(q.type==='many')h+=`<div class="opts">${q.o.map(o=>opt('health',o[0],o[1],o[2],1)).join('')}</div>`;
+  if(q.type==='body'){const lb=A.unit==='lb',n='inputmode="decimal" step="0.1"';
+   h+=`<label>Units<select id="q-unit"><option value="kg">Metric (kg, cm)</option><option value="lb">Imperial (lb, ft)</option></select></label>`+inp('age','Age','number','inputmode="numeric" min="10" max="100"')+
+   (lb?`<div class="qgrid">${inp('ft','Height (feet)','number','inputmode="numeric" min="3" max="8"')}${inp('inch','Inches','number','inputmode="numeric" min="0" max="11"')}</div>`:inp('cm','Height (cm)','number','inputmode="numeric" min="100" max="250"'))+
+   `<div class="qgrid">${inp('w','Weight now ('+(lb?'lb':'kg')+')','number',n)}${inp('gw','Goal weight ('+(lb?'lb':'kg')+')','number',n)}</div>`}
+  if(q.type==='sched')h+=`<div class="qgrid">${inp('wake','I wake up at','time')}${inp('bed','I go to bed at','time')}</div><p class="qp" style="margin:4px 0 10px">Which meal is easiest for you to drop?</p><div class="opts">${[['b','Breakfast','Eat lunch and dinner'],['d','Dinner','Eat breakfast and lunch'],['m','Neither','Eat in the middle of the day']].map(o=>opt('pref',...o)).join('')}</div>`;
+ }
+ $('qbody').innerHTML=h;
+ const u=$('q-unit');if(u){u.value=A.unit;u.onchange=()=>{A.unit=u.value;drawQ()}}
+ $('qnext').textContent=q.type==='result'?'Begin the training':qi===Q.length-2?'See my plan':'Continue';
+ $('qnext').disabled=!valid();
+}
+function resultHTML(){
+ const r=recommend(A),w=windowFor(A,r.ramp[0]),u=A.unit==='lb'?'lb':'kg',lose=A.unit==='lb'?Math.round(r.toLose*KG):Math.round(r.toLose*10)/10;
+ return `<h2 class="qh">Your war plan is forged</h2>${warnHTML(r)}
+ <div class="res"><small>Start with</small><div class="big">${planName(r.ramp[0])}</div>
+ <p style="margin:6px 0 0">Fast ${r.ramp[0]} hours, then eat within ${24-r.ramp[0]}. Your eating window: <b>${esc(w.txt)}</b>.</p>
+ <div class="ramp">${r.ramp.map((x,i)=>`<div class="${i?'':'now'}"><b>${planName(x)}</b>Week ${i+1}${i===3?'+':''}</div>`).join('')}</div></div>
+ <div class="res"><div class="qgrid">
+  <div><small>Daily calories</small><div class="mid">about ${r.kcal.toLocaleString()}</div></div>
+  <div><small>Protein a day</small><div class="mid">${r.protein} g</div></div>
+  <div><small>BMI now</small><div class="mid">${r.bmi.toFixed(1)}</div></div>
+  <div><small>${r.weeks?'Lose '+lose+' '+u+' by':'Goal'}</small><div class="mid">${r.weeks?'about '+goalDate(r.weeks):'Hold steady'}</div></div></div>
+ <p style="font-size:14px;opacity:.8;margin:12px 0 0">Your body burns about ${r.tdee.toLocaleString()} calories a day. ${A.goal==='maintain'?'Eating about that much keeps your weight steady.':'Eating about 500 less loses roughly 0.5 kg (1 lb) a week.'} Fasting helps because a shorter window makes eating less easier.</p></div>
+ <p style="margin:0 0 4px;font-weight:600">Why this plan</p><ul class="why">${r.why.map(x=>`<li>${x}</li>`).join('')}</ul>
+ <p style="font-size:13px;opacity:.7">These are estimates, not medical advice. Drink plenty of water, and stop a fast if you feel dizzy, faint or unwell.</p>`}
+function finishQuiz(){
+ const r=recommend(A),b=body(A);
+ S.profile={...A,at:Date.now()};S.auto=true;S.unit=A.unit;S.goal=Math.round(b.gkg*100)/100;
+ if(!S.active)S.plan=r.ramp[0];
+ const w={id:dayKey(Date.now()),kg:Math.round(b.kg*100)/100};weights=weights.filter(x=>x.id!==w.id).concat(w);
+ saveWeight(w);saveSettings();closeQuiz();renderAll();scrollTo(0,0);toast('Your plan is set: '+planName(S.plan))}
+function nextQ(){if(!valid())return;if(Q[qi].type==='result')return finishQuiz();qi++;drawQ();$('quiz').scrollTop=0}
+$('qnext').addEventListener('click',nextQ);
+$('qback').addEventListener('click',()=>{if(qi>0){qi--;drawQ()}});
+$('qclose').addEventListener('click',closeQuiz);
+$('qbody').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;const k=b.dataset.k,v=b.dataset.v;
+ if(b.dataset.m){const cur=A[k]||[];let a;
+  if(v==='none')a=cur.includes('none')?[]:['none'];
+  else{a=cur.filter(x=>x!=='none');a=a.includes(v)?a.filter(x=>x!==v):a.concat(v)}
+  A[k]=a;drawQ();return}
+ A[k]=v;drawQ();if(Q[qi].type==='one')setTimeout(nextQ,220)});
+$('qbody').addEventListener('input',e=>{const a=e.target.dataset.a;if(!a)return;A[a]=e.target.value;$('qnext').disabled=!valid()});
+function maybeOnboard(){if(!S.profile&&!asked&&!qOpen)openQuiz()}
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>({q:qOpen?{qi,A}:null}));
+if(hot&&hot.ready)hot.ready(d=>{if(d&&d.q){A=d.q.A;qi=d.q.qi;openQuiz(true)}});
+
+/* ---------- boot ---------- */
+if(STANDALONE){
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+const local=lsLoad();
+if(local){S={...S,...local.S};fasts=local.fasts||[];weights=local.weights||[]}
+renderAll();setSync('On this phone');
+
+(async()=>{
+ try{
+  if(STANDALONE||!window.claude||!window.claude.use){autoReady=true;return maybeOnboard()}
+  const d=await window.claude.use('db');if(!d){autoReady=true;return maybeOnboard()}
+  db=d;setSync('Syncing…');
+  let got=0;const done=()=>{if(++got===3){setSync('Synced');lsSave()}};
+  db.doc('settings/main').onSnapshot(s=>{if(s.exists){S={...S,...s.data()}}else if(!s.metadata?.fromCache&&local){db.doc('settings/main').set({...S})}renderAll();done();
+   if(s.exists||!s.metadata?.fromCache)maybeOnboard()},()=>{setSync('Offline');maybeOnboard()});
+  db.collection('fasts').onSnapshot(q=>{if(q.docs.length||!q.metadata?.fromCache){const remote=q.docs.map(x=>x.data());
+    if(!remote.length&&!q.metadata?.fromCache&&fasts.length){fasts.forEach(f=>db.doc('fasts/'+f.id).set(f))}else fasts=remote;if(!q.metadata?.fromCache){autoReady=true;lastLog=0}}
+   renderAll();done()},()=>setSync('Offline'));
+  db.collection('weights').onSnapshot(q=>{if(q.docs.length||!q.metadata?.fromCache){const remote=q.docs.map(x=>x.data());
+    if(!remote.length&&!q.metadata?.fromCache&&weights.length){weights.forEach(w=>db.doc('weights/'+w.id).set(w))}else weights=remote}
+   renderAll();done()},()=>setSync('Offline'));
+  setTimeout(()=>{if(got<3){setSync('On this phone');autoReady=true;maybeOnboard()}},10000);
+ }catch(e){setSync('On this phone');autoReady=true;maybeOnboard()}
+})();
+}
+</script>
+</body>
+</html>
